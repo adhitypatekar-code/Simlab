@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-bg-primary: #FFFFFF;
+  --color-bg-secondary: #F8FAFC;
+  --color-brand-primary: #3563E9;
+  --color-brand-secondary: #14B8A6;
+  --color-accent: #FF8A70;
+  --color-highlight: #EAF1FF;
+  --color-status-success: #16A36A;
+  --color-status-warning: #E9A23B;
+  --color-text-primary: #202938;
+  --color-text-secondary: #718096;
+  --color-border-default: #E8EDF3;
+
+  /* Subject Accent Colors */
+  --color-subject-dsa: #3563E9;
+  --color-subject-os: #14B8A6;
+  --color-subject-oop: #8B5CF6;
+  --color-subject-cn: #FF8A70;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #E2E8F0;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #CBD5E1;
+}
+
+/* Focus visibility for accessibility */
+*:focus-visible {
+  outline: 2px solid #3563E9;
+  outline-offset: 2px;
+}
