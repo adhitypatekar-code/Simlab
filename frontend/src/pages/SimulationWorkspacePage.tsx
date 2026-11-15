@@ -8,12 +8,18 @@ import {
 import { SIMULATIONS } from '@/data/simulations';
 import { simulationRegistry } from '@/features/simulations/engine/registry/simulationRegistry';
 import { useSimulation } from '@/features/simulations/hooks/useSimulation';
-import { ArrayRenderer } from '@/features/simulations/renderers/ArrayRenderer';
-import { GraphRenderer } from '@/features/simulations/renderers/GraphRenderer';
-import { TreeRenderer } from '@/features/simulations/renderers/TreeRenderer';
-import { TimelineRenderer } from '@/features/simulations/renderers/TimelineRenderer';
-import { MemoryRenderer } from '@/features/simulations/renderers/MemoryRenderer';
-import { NetworkRenderer } from '@/features/simulations/renderers/NetworkRenderer';
+import {
+  ArrayRenderer,
+  BinarySearchRenderer,
+  StackRenderer,
+  QueueRenderer,
+  FCFSRenderer,
+  GraphRenderer,
+  TreeRenderer,
+  TimelineRenderer,
+  MemoryRenderer,
+  NetworkRenderer,
+} from '@/features/simulations/renderers';
 import {
   PlaybackControls,
   ExecutionTimeline,
@@ -21,6 +27,10 @@ import {
   MetricsPanel,
   PseudocodePanel,
   CustomInputBar,
+  BinarySearchInputBar,
+  StackInputBar,
+  QueueInputBar,
+  FCFSInputBar,
 } from '@/features/simulations/components';
 import { Badge } from '@/components/ui';
 
@@ -36,7 +46,7 @@ export const SimulationWorkspacePage: React.FC = () => {
     return <Navigate to="/simulations" replace />;
   }
 
-  // Check if simulation has a registered engine definition (e.g. bubble-sort)
+  // Check if simulation has a registered engine definition (e.g. bubble-sort, selection-sort, etc.)
   const registeredDefinition = simulationRegistry.get(simulation.slug || simulation.id);
 
   if (registeredDefinition) {
@@ -75,7 +85,71 @@ const ActiveEngineWorkspace: React.FC<ActiveEngineWorkspaceProps> = ({ definitio
     updateInput,
   } = useSimulation(definition);
 
-  const arrayState = currentStep.state as any;
+  const renderActiveVisualizer = () => {
+    switch (definition.slug) {
+      case 'bubble-sort':
+      case 'selection-sort':
+        return <ArrayRenderer state={currentStep.state as any} />;
+      case 'binary-search':
+        return <BinarySearchRenderer state={currentStep.state as any} />;
+      case 'stack-operations':
+        return <StackRenderer state={currentStep.state as any} />;
+      case 'queue-operations':
+        return <QueueRenderer state={currentStep.state as any} />;
+      case 'fcfs-scheduling':
+        return <FCFSRenderer state={currentStep.state as any} />;
+      default:
+        return <ArrayRenderer state={currentStep.state as any} />;
+    }
+  };
+
+  const renderActiveInputBar = () => {
+    switch (definition.slug) {
+      case 'bubble-sort':
+      case 'selection-sort':
+        return (
+          <CustomInputBar
+            currentInput={(definition.defaultInput as number[]) || [5, 3, 8, 1, 2]}
+            onApplyInput={(newArr) => updateInput(newArr)}
+            errorMessage={error}
+          />
+        );
+      case 'binary-search':
+        return (
+          <BinarySearchInputBar
+            currentInput={(definition.defaultInput as any) || { array: [2, 5, 8, 12, 16, 23, 38], target: 23 }}
+            onApplyInput={(newInput) => updateInput(newInput)}
+            errorMessage={error}
+          />
+        );
+      case 'stack-operations':
+        return (
+          <StackInputBar
+            currentInput={(definition.defaultInput as any) || { capacity: 6, operations: [] }}
+            onApplyInput={(newInput) => updateInput(newInput)}
+            errorMessage={error}
+          />
+        );
+      case 'queue-operations':
+        return (
+          <QueueInputBar
+            currentInput={(definition.defaultInput as any) || { capacity: 6, operations: [] }}
+            onApplyInput={(newInput) => updateInput(newInput)}
+            errorMessage={error}
+          />
+        );
+      case 'fcfs-scheduling':
+        return (
+          <FCFSInputBar
+            currentInput={(definition.defaultInput as any) || { processes: [] }}
+            onApplyInput={(newInput) => updateInput(newInput)}
+            errorMessage={error}
+          />
+        );
+      default:
+        return null;
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -108,19 +182,15 @@ const ActiveEngineWorkspace: React.FC<ActiveEngineWorkspaceProps> = ({ definitio
         </div>
       </div>
 
-      {/* Custom Input Bar */}
-      <CustomInputBar
-        currentInput={(definition.defaultInput as number[]) || [5, 3, 8, 1, 2]}
-        onApplyInput={(newArr) => updateInput(newArr)}
-        errorMessage={error}
-      />
+      {/* Dynamic Input Bar based on Simulation Domain */}
+      {renderActiveInputBar()}
 
       {/* Main Viewport Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column (8 cols): Visualization, Controls, Timeline & Step Explanation */}
         <div className="lg:col-span-8 space-y-4">
           {/* Main Visualization Renderer */}
-          <ArrayRenderer state={arrayState} />
+          {renderActiveVisualizer()}
 
           {/* Playback Controls */}
           <PlaybackControls

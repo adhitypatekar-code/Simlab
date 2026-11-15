@@ -4,4 +4,7 @@ export * from './StepExplanation';
 export * from './MetricsPanel';
 export * from './PseudocodePanel';
 export * from './CustomInputBar';
-
+export * from './BinarySearchInputBar';
+export * from './StackInputBar';
+export * from './QueueInputBar';
+export * from './FCFSInputBar';

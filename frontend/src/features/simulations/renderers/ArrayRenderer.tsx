@@ -8,7 +8,7 @@ export interface ArrayRendererProps {
 }
 
 export const ArrayRenderer: React.FC<ArrayRendererProps> = ({ state, className = '' }) => {
-  const { array, comparingIndices, swappingIndices, sortedIndices } = state;
+  const { array, comparingIndices, swappingIndices, sortedIndices, minIndex } = state;
 
   if (!array || array.length === 0) {
     return (
@@ -24,12 +24,15 @@ export const ArrayRenderer: React.FC<ArrayRendererProps> = ({ state, className =
   const minVal = Math.min(...array, 0);
   const range = Math.max(maxVal - minVal, 1);
 
-  const getElementStatus = (index: number): 'comparing' | 'swapping' | 'sorted' | 'idle' => {
+  const getElementStatus = (index: number): 'comparing' | 'swapping' | 'sorted' | 'min' | 'idle' => {
     if (swappingIndices && swappingIndices.includes(index)) {
       return 'swapping';
     }
     if (comparingIndices && comparingIndices.includes(index)) {
       return 'comparing';
+    }
+    if (minIndex !== undefined && index === minIndex) {
+      return 'min';
     }
     if (sortedIndices && sortedIndices.includes(index)) {
       return 'sorted';
@@ -46,6 +49,11 @@ export const ArrayRenderer: React.FC<ArrayRendererProps> = ({ state, className =
           <span className="font-mono text-[11px] bg-bg-secondary px-2 py-0.5 rounded border border-border-default text-text-primary">
             n = {array.length}
           </span>
+          {minIndex !== undefined && minIndex >= 0 && minIndex < array.length && (
+            <span className="font-mono text-[11px] bg-amber-50 text-status-warning border border-amber-200 px-2 py-0.5 rounded font-bold">
+              Current Min: A[{minIndex}] = {array[minIndex]}
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-1.5 font-mono text-[11px]">
           {swappingIndices ? (
@@ -81,6 +89,8 @@ export const ArrayRenderer: React.FC<ArrayRendererProps> = ({ state, className =
                     ? 'text-accent scale-110'
                     : status === 'comparing'
                     ? 'text-brand-primary'
+                    : status === 'min'
+                    ? 'text-status-warning scale-105'
                     : status === 'sorted'
                     ? 'text-status-success'
                     : 'text-text-primary'
@@ -101,16 +111,21 @@ export const ArrayRenderer: React.FC<ArrayRendererProps> = ({ state, className =
                   stiffness: 300,
                   damping: 25,
                 }}
-                className={`w-full rounded-t-xl border flex items-end justify-center pb-2 font-mono text-[11px] font-bold select-none transition-colors duration-200 ${
+                className={`w-full rounded-t-xl border flex flex-col items-center justify-between pb-2 pt-1 font-mono text-[11px] font-bold select-none transition-colors duration-200 ${
                   status === 'swapping'
                     ? 'bg-accent text-white border-accent shadow-md shadow-accent/30'
                     : status === 'comparing'
                     ? 'bg-brand-primary text-white border-brand-primary shadow-md shadow-brand-primary/30'
+                    : status === 'min'
+                    ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-md shadow-amber-300/40'
                     : status === 'sorted'
                     ? 'bg-[#DCFCE7] text-status-success border-status-success/40'
                     : 'bg-bg-secondary text-text-secondary border-border-default hover:border-slate-300'
                 }`}
               >
+                {status === 'min' ? (
+                  <span className="text-[9px] uppercase tracking-wider font-extrabold px-1 bg-white/70 rounded text-amber-900">MIN</span>
+                ) : <span />}
                 <span className="hidden sm:inline opacity-80">[{idx}]</span>
               </motion.div>
 
@@ -127,6 +142,9 @@ export const ArrayRenderer: React.FC<ArrayRendererProps> = ({ state, className =
       <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs text-text-secondary pt-3 border-t border-border-default">
         <span className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-brand-primary" /> Comparing
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-amber-400 border border-amber-500" /> Current Min
         </span>
         <span className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-accent" /> Swapping

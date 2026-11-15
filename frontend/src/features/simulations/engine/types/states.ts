@@ -17,6 +17,44 @@ export interface ArrayState {
   sortedIndices: number[];
   activeIndices?: number[];
   pivotIndex?: number;
+  minIndex?: number; // Selection sort: tracks index of current minimum element
+}
+
+export interface BinarySearchState {
+  type: 'binary-search';
+  array: number[];
+  target: number;
+  low: number;
+  mid: number;
+  high: number;
+  activeRange: [number, number]; // [low, high]
+  foundIndex: number; // -1 if not found
+  status: 'searching' | 'found' | 'not_found';
+  eliminatedIndices: number[];
+}
+
+export interface StackState {
+  type: 'stack';
+  items: number[];
+  maxCapacity: number;
+  topIndex: number; // -1 when empty
+  lastAction?: 'push' | 'pop' | 'peek' | 'isEmpty' | 'overflow' | 'underflow' | 'idle';
+  lastValue?: number;
+  peekedValue?: number;
+  overflowAlert?: boolean;
+  underflowAlert?: boolean;
+}
+
+export interface QueueState {
+  type: 'queue';
+  items: (number | null)[];
+  front: number;
+  rear: number;
+  size: number;
+  capacity: number;
+  lastAction?: 'enqueue' | 'dequeue' | 'front' | 'rear' | 'isEmpty' | 'full' | 'empty' | 'idle';
+  lastValue?: number;
+  dequeuedValue?: number;
 }
 
 export interface GraphNode {
@@ -126,6 +164,9 @@ export interface NetworkState {
 
 export type SimulationDomainState =
   | ArrayState
+  | BinarySearchState
+  | StackState
+  | QueueState
   | GraphState
   | TreeState
   | CPUState
