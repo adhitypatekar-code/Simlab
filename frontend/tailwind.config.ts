@@ -16,6 +16,12 @@ const config: Config = {
           primary: '#3563E9',
           secondary: '#14B8A6',
         },
+        subject: {
+          dsa: '#3563E9',
+          os: '#14B8A6',
+          oop: '#8B5CF6',
+          cn: '#FF8A70',
+        },
         accent: {
           DEFAULT: '#FF8A70',
         },
