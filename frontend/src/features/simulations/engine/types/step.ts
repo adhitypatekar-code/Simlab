@@ -15,3 +15,4 @@ export interface SimulationStep<TState, TMetrics = Record<string, number>> {
   metrics?: TMetrics;
   status: StepStatus;
 }
+

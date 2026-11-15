@@ -131,3 +131,4 @@ export type SimulationDomainState =
   | CPUState
   | MemoryState
   | NetworkState;
+

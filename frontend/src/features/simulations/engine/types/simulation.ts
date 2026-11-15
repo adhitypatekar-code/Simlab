@@ -52,3 +52,4 @@ export interface SimulationDefinition<TInput, TState, TMetrics = Record<string, 
   pseudocode: PseudocodeLine[];
   executor: SimulationExecutor<TInput, TState, TMetrics>;
 }
+

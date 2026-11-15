@@ -152,3 +152,4 @@ export function useSimulation<TInput, TState, TMetrics = Record<string, number>>
     updateInput,
   };
 }
+

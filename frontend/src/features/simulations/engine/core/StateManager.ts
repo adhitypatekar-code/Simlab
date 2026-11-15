@@ -81,3 +81,4 @@ export class StateManager<TState, TMetrics = Record<string, number>> {
     return this.getCurrentStep();
   }
 }
+

@@ -46,3 +46,4 @@ export const StepExplanation: React.FC<StepExplanationProps> = ({
     </div>
   );
 };
+
