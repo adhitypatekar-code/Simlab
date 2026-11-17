@@ -1,6 +1,11 @@
-export * from './TheorySection';
-export * from './DryRunVisualizer';
-export * from './PseudocodeView';
-export * from './QuizSystem';
-export * from './ProgressOverview';
-
+export { TheorySection } from './TheorySection';
+export { DryRunVisualizer } from './DryRunVisualizer';
+export { PseudocodeView } from './PseudocodeView';
+export { QuizSystem } from './QuizSystem';
+export { ProgressOverview } from './ProgressOverview';
+export { AnalyticsCards } from './AnalyticsCards';
+export { VisualAnalyticsCharts } from './VisualAnalyticsCharts';
+export { QuizHistoryTable } from './QuizHistoryTable';
+export { ActivityTimeline } from './ActivityTimeline';
+export { RecommendationsSection } from './RecommendationsSection';
+export { ActiveSessionPill } from './ActiveSessionPill';

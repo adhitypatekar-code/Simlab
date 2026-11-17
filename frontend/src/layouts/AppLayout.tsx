@@ -53,7 +53,9 @@ export const AppLayout: React.FC<AppLayoutProps> = () => {
         items.push({ label: title });
       }
     } else if (parts[0] === 'progress') {
-      items.push({ label: 'Learning Progress' });
+      items.push({ label: 'Learning Progress', href: '/progress' });
+    } else if (parts[0] === 'analytics') {
+      items.push({ label: 'Learning Analytics' });
     }
 
     return items;

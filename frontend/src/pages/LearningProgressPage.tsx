@@ -8,6 +8,7 @@ import {
   RotateCcw,
   PlaySquare,
   Sparkles,
+  BarChart3,
 } from 'lucide-react';
 
 export const LearningProgressPage: React.FC = () => {
@@ -41,9 +42,19 @@ export const LearningProgressPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Link to="/learn">
+          <Link to="/analytics">
             <Button
               variant="primary"
+              size="md"
+              leftIcon={<BarChart3 className="w-4 h-4" />}
+            >
+              Advanced Analytics & History
+            </Button>
+          </Link>
+
+          <Link to="/learn">
+            <Button
+              variant="secondary"
               size="md"
               leftIcon={<BookOpen className="w-4 h-4" />}
             >

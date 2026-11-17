@@ -3,11 +3,13 @@ import { useParams, Link, Navigate } from 'react-router-dom';
 import { LEARNING_CONTENT } from '@/data/learningContent';
 import { QUIZ_QUESTIONS } from '@/data/quizQuestions';
 import { useLearningProgress } from '@/features/learning/hooks/useLearningProgress';
+import { useLearningAnalytics } from '@/features/learning/hooks/useLearningAnalytics';
 import {
   TheorySection,
   DryRunVisualizer,
   PseudocodeView,
   QuizSystem,
+  ActiveSessionPill,
 } from '@/features/learning/components';
 import { Badge, Button } from '@/components/ui';
 import {
@@ -33,13 +35,21 @@ export const TopicLearningPage: React.FC = () => {
     getTopicProgress,
   } = useLearningProgress();
 
+  const { recordQuizAttempt, logActivity } = useLearningAnalytics();
+
   const content = topicId ? LEARNING_CONTENT[topicId] : undefined;
 
   useEffect(() => {
-    if (topicId) {
+    if (topicId && content) {
       markTopicOpened(topicId);
+      logActivity(
+        'topic_opened',
+        topicId,
+        `Opened ${content.title}`,
+        'Navigated to lesson and theory material.'
+      );
     }
-  }, [topicId, markTopicOpened]);
+  }, [topicId, content, markTopicOpened, logActivity]);
 
   if (!content || !topicId) {
     return <Navigate to="/learn" replace />;
@@ -56,6 +66,12 @@ export const TopicLearningPage: React.FC = () => {
 
   const handleMarkComplete = () => {
     markLessonCompleted(topicId, content.title);
+    logActivity(
+      'lesson_completed',
+      topicId,
+      `Completed ${content.title} Lesson`,
+      'Read through working principles, pseudocode, and dry-run steps.'
+    );
   };
 
   return (
@@ -72,6 +88,7 @@ export const TopicLearningPage: React.FC = () => {
               <Clock className="w-3.5 h-3.5" />
               {content.estimatedReadTime}
             </span>
+            <ActiveSessionPill topicId={topicId} />
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
@@ -201,6 +218,7 @@ export const TopicLearningPage: React.FC = () => {
             questions={topicQuestions}
             onQuizCompleted={(score, total, correct, difficulty) => {
               recordQuizScore(topicId, score, total, correct, difficulty);
+              recordQuizAttempt(topicId, content.title, difficulty, score, total, correct);
             }}
           />
         )}

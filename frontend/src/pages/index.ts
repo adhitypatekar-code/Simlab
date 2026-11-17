@@ -7,4 +7,5 @@ export * from './SimulationWorkspacePage';
 export * from './LearningDashboardPage';
 export * from './TopicLearningPage';
 export * from './LearningProgressPage';
+export * from './AnalyticsDashboardPage';
 export * from './NotFoundPage';

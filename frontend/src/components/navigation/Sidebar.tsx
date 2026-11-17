@@ -6,6 +6,7 @@ import {
   BookOpen,
   PlaySquare,
   BarChart2,
+  BarChart3,
   Bookmark,
   Settings,
   ChevronLeft,
@@ -63,6 +64,13 @@ const NAV_ITEMS: NavItem[] = [
     href: '/progress',
     icon: BarChart2,
     isImplemented: true,
+  },
+  {
+    name: 'Learning Analytics',
+    href: '/analytics',
+    icon: BarChart3,
+    isImplemented: true,
+    badge: 'M6',
   },
   {
     name: 'Bookmarks',

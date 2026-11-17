@@ -11,6 +11,7 @@ import {
   LearningDashboardPage,
   TopicLearningPage,
   LearningProgressPage,
+  AnalyticsDashboardPage,
   NotFoundPage,
 } from '@/pages';
 
@@ -28,11 +29,15 @@ export const App: React.FC = () => {
           <Route path="/subjects/:subjectId" element={<SubjectDetailPage />} />
           <Route path="/simulations" element={<SimulationCatalogPage />} />
           <Route path="/simulations/:simulationId" element={<SimulationWorkspacePage />} />
+          <Route path="/workspace/:simulationId" element={<SimulationWorkspacePage />} />
 
           {/* Interactive Learning Module Pages (M5) */}
           <Route path="/learn" element={<LearningDashboardPage />} />
           <Route path="/learn/:topicId" element={<TopicLearningPage />} />
           <Route path="/progress" element={<LearningProgressPage />} />
+
+          {/* Advanced Progress Tracking & Learning Analytics (M6) */}
+          <Route path="/analytics" element={<AnalyticsDashboardPage />} />
 
           {/* Catch-all 404 Route */}
           <Route path="*" element={<NotFoundPage />} />

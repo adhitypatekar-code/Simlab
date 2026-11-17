@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Navigate, Link } from 'react-router-dom';
 import {
   Sparkles,
@@ -8,6 +8,8 @@ import {
 import { SIMULATIONS } from '@/data/simulations';
 import { simulationRegistry } from '@/features/simulations/engine/registry/simulationRegistry';
 import { useSimulation } from '@/features/simulations/hooks/useSimulation';
+import { useLearningAnalytics } from '@/features/learning/hooks/useLearningAnalytics';
+import { ActiveSessionPill } from '@/features/learning/components';
 import {
   ArrayRenderer,
   BinarySearchRenderer,
@@ -65,6 +67,7 @@ const ActiveEngineWorkspace: React.FC<ActiveEngineWorkspaceProps> = ({ definitio
   if (!definition) return null;
 
   const [activeTab, setActiveTab] = useState<'pseudocode' | 'metrics' | 'objectives'>('pseudocode');
+  const { logActivity } = useLearningAnalytics();
 
   const {
     currentStep,
@@ -84,6 +87,17 @@ const ActiveEngineWorkspace: React.FC<ActiveEngineWorkspaceProps> = ({ definitio
     setSpeed,
     updateInput,
   } = useSimulation(definition);
+
+  useEffect(() => {
+    if (isCompleted && definition) {
+      logActivity(
+        'simulation_completed',
+        definition.slug,
+        `Completed ${definition.title} Simulation`,
+        `Reached final deterministic step (${totalSteps}/${totalSteps}) with zero execution errors.`
+      );
+    }
+  }, [isCompleted, definition, totalSteps, logActivity]);
 
   const renderActiveVisualizer = () => {
     switch (definition.slug) {
@@ -161,6 +175,7 @@ const ActiveEngineWorkspace: React.FC<ActiveEngineWorkspaceProps> = ({ definitio
             <Badge variant="neutral" size="sm">{definition.category}</Badge>
             <Badge variant="brand" size="sm">{definition.difficulty}</Badge>
             <Badge variant="success" size="sm">Deterministic Engine Active</Badge>
+            <ActiveSessionPill topicId={definition.slug} />
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
             {definition.title}
