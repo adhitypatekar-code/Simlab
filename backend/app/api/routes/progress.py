@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.models.progress import TopicProgress
+from app.core.constants import CORE_TOPICS
 from app.schemas.progress import (
     TopicProgressResponse,
     LessonCompletionRequest,
@@ -11,18 +12,11 @@ from app.schemas.progress import (
 
 router = APIRouter(prefix="/progress", tags=["Learning Progress"])
 
-CORE_TOPICS = [
-    ("bubble-sort", "Bubble Sort"),
-    ("selection-sort", "Selection Sort"),
-    ("binary-search", "Binary Search"),
-    ("stack-operations", "Stack (LIFO)"),
-    ("queue-operations", "Queue (FIFO)"),
-    ("fcfs-scheduling", "FCFS CPU Scheduling"),
-]
-
 
 def ensure_all_topics_exist(db: Session):
-    for topic_id, title in CORE_TOPICS:
+    for item in CORE_TOPICS:
+        topic_id = item["topic_id"]
+        title = item["title"]
         existing = db.query(TopicProgress).filter(TopicProgress.topic_id == topic_id).first()
         if not existing:
             new_topic = TopicProgress(
@@ -65,7 +59,7 @@ def get_progress(db: Session = Depends(get_db)):
         quizzes_attempted=quizzes_attempted,
         average_quiz_score=avg_score,
         overall_completion_percentage=overall_pct,
-        topics=[TopicProgressResponse.from_orm(t) for t in topics],
+        topics=[TopicProgressResponse.model_validate(t) for t in topics],
     )
 
 
@@ -82,7 +76,7 @@ def open_topic(topic_id: str, db: Session = Depends(get_db)):
         topic.completion_percentage = 20  # initial visit progress
     db.commit()
     db.refresh(topic)
-    return TopicProgressResponse.from_orm(topic)
+    return TopicProgressResponse.model_validate(topic)
 
 
 @router.post("/lesson", response_model=TopicProgressResponse)
@@ -105,7 +99,7 @@ def complete_lesson(req: LessonCompletionRequest, db: Session = Depends(get_db))
 
     db.commit()
     db.refresh(topic)
-    return TopicProgressResponse.from_orm(topic)
+    return TopicProgressResponse.model_validate(topic)
 
 
 @router.post("/quiz", response_model=TopicProgressResponse)
@@ -129,7 +123,7 @@ def record_quiz_attempt(req: QuizAttemptRequest, db: Session = Depends(get_db)):
 
     db.commit()
     db.refresh(topic)
-    return TopicProgressResponse.from_orm(topic)
+    return TopicProgressResponse.model_validate(topic)
 
 
 @router.post("/reset", status_code=status.HTTP_200_OK)
@@ -138,4 +132,3 @@ def reset_progress(db: Session = Depends(get_db)):
     db.query(TopicProgress).delete()
     ensure_all_topics_exist(db)
     return {"message": "All learning progress has been reset successfully."}
-

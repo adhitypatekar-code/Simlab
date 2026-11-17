@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from typing import List, Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -7,6 +7,7 @@ from sqlalchemy import func, desc
 from app.db.session import get_db
 from app.models.progress import TopicProgress
 from app.models.analytics import QuizAttempt, LearningActivity, LearningSession
+from app.core.constants import CORE_TOPICS
 from app.schemas.analytics import (
     QuizAttemptCreate,
     QuizAttemptResponse,
@@ -22,14 +23,9 @@ from app.schemas.analytics import (
 
 router = APIRouter(prefix="/analytics", tags=["Learning Analytics"])
 
-CORE_TOPICS = [
-    {"topic_id": "bubble-sort", "title": "Bubble Sort"},
-    {"topic_id": "selection-sort", "title": "Selection Sort"},
-    {"topic_id": "binary-search", "title": "Binary Search"},
-    {"topic_id": "stack-operations", "title": "Stack (LIFO)"},
-    {"topic_id": "queue-operations", "title": "Queue (FIFO)"},
-    {"topic_id": "fcfs-scheduling", "title": "FCFS CPU Scheduling"},
-]
+
+def utc_now():
+    return datetime.now(timezone.utc)
 
 
 def ensure_topics_initialized(db: Session):
@@ -78,21 +74,20 @@ def get_analytics_summary(db: Session = Depends(get_db)):
         round(max(q.score for q in quiz_attempts), 1) if total_quizzes > 0 else 0.0
     )
 
-    # 3. Learning Sessions (Time Tracking)
-    now = datetime.utcnow()
+    # 3. Learning Sessions (Optimized SQL Time Tracking Aggregations)
+    now = utc_now()
     today_str = now.strftime("%Y-%m-%d")
     seven_days_ago = now - timedelta(days=7)
 
-    all_sessions = db.query(LearningSession).all()
-    total_time_seconds = sum(s.duration_seconds for s in all_sessions)
-    daily_time_seconds = sum(s.duration_seconds for s in all_sessions if s.session_date == today_str)
-
-    weekly_sessions = [s for s in all_sessions if s.created_at >= seven_days_ago]
-    weekly_time_seconds = sum(s.duration_seconds for s in weekly_sessions)
-
-    avg_session_duration = (
-        round(total_time_seconds / len(all_sessions)) if len(all_sessions) > 0 else 0
-    )
+    total_time_seconds = db.query(func.coalesce(func.sum(LearningSession.duration_seconds), 0)).scalar() or 0
+    daily_time_seconds = db.query(func.coalesce(func.sum(LearningSession.duration_seconds), 0)).filter(
+        LearningSession.session_date == today_str
+    ).scalar() or 0
+    weekly_time_seconds = db.query(func.coalesce(func.sum(LearningSession.duration_seconds), 0)).filter(
+        LearningSession.created_at >= seven_days_ago
+    ).scalar() or 0
+    sessions_count = db.query(func.count(LearningSession.id)).scalar() or 0
+    avg_session_duration = round(total_time_seconds / sessions_count) if sessions_count > 0 else 0
 
     # 4. Topic-wise Performance Analytics
     topic_analytics: List[TopicAnalyticsItem] = []
@@ -148,7 +143,9 @@ def get_analytics_summary(db: Session = Depends(get_db)):
         date_str = target_date.strftime("%Y-%m-%d")
         day_name = target_date.strftime("%a")
 
-        day_seconds = sum(s.duration_seconds for s in all_sessions if s.session_date == date_str)
+        day_seconds = db.query(func.coalesce(func.sum(LearningSession.duration_seconds), 0)).filter(
+            LearningSession.session_date == date_str
+        ).scalar() or 0
         day_acts = sum(1 for a in all_activities if a.timestamp.strftime("%Y-%m-%d") == date_str)
 
         daily_trends.append(
@@ -328,7 +325,7 @@ def record_quiz_attempt(payload: QuizAttemptCreate, db: Session = Depends(get_db
         lesson_contrib = 50 if prog.lesson_completed else 20
         quiz_contrib = 50 if prog.best_quiz_score >= 70 else round(prog.best_quiz_score * 0.5)
         prog.completion_percentage = min(100, lesson_contrib + quiz_contrib)
-        prog.updated_at = datetime.utcnow()
+        prog.updated_at = utc_now()
 
     # 3. Log Learning Activity
     activity = LearningActivity(
@@ -363,7 +360,7 @@ def get_activity_history(
 @router.post("/activities", response_model=LearningActivityResponse)
 def log_learning_activity(payload: LearningActivityCreate, db: Session = Depends(get_db)):
     # Prevent duplicate identical activities within 5 seconds
-    cutoff = datetime.utcnow() - timedelta(seconds=5)
+    cutoff = utc_now() - timedelta(seconds=5)
     recent_dup = (
         db.query(LearningActivity)
         .filter(
@@ -406,7 +403,7 @@ def get_learning_sessions(
 
 @router.post("/sessions", response_model=LearningSessionResponse)
 def record_learning_session(payload: LearningSessionCreate, db: Session = Depends(get_db)):
-    session_date = payload.session_date or datetime.utcnow().strftime("%Y-%m-%d")
+    session_date = payload.session_date or utc_now().strftime("%Y-%m-%d")
 
     session_rec = LearningSession(
         topic_id=payload.topic_id,

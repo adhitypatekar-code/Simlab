@@ -1,5 +1,5 @@
 from datetime import datetime
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class TopicProgressBase(BaseModel):
@@ -17,8 +17,7 @@ class TopicProgressResponse(TopicProgressBase):
     id: int
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class LessonCompletionRequest(BaseModel):
@@ -42,4 +41,3 @@ class OverallProgressSummary(BaseModel):
     average_quiz_score: float = 0.0
     overall_completion_percentage: int = 0
     topics: list[TopicProgressResponse] = []
-

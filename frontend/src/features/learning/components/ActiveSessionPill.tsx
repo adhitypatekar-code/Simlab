@@ -48,3 +48,4 @@ export const ActiveSessionPill: React.FC<ActiveSessionPillProps> = ({ topicId })
     </div>
   );
 };
+

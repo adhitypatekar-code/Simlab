@@ -3,10 +3,9 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from '@/components/navigation/Sidebar';
 import { TopNav } from '@/components/navigation/TopNav';
 import { BreadcrumbItem } from '@/components/ui';
+import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 
-export interface AppLayoutProps {
-  breadcrumbs?: BreadcrumbItem[];
-}
+export interface AppLayoutProps {}
 
 export const AppLayout: React.FC<AppLayoutProps> = () => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -33,7 +32,7 @@ export const AppLayout: React.FC<AppLayoutProps> = () => {
         };
         items.push({ label: subjectMap[parts[1]] || parts[1].toUpperCase() });
       }
-    } else if (parts[0] === 'simulations') {
+    } else if (parts[0] === 'simulations' || parts[0] === 'workspace') {
       items.push({ label: 'Simulations', href: '/simulations' });
       if (parts[1]) {
         // Humanize slug
@@ -79,7 +78,9 @@ export const AppLayout: React.FC<AppLayoutProps> = () => {
         />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-          <Outlet />
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </main>
 
         {/* Global Dashboard Footer */}
@@ -91,7 +92,7 @@ export const AppLayout: React.FC<AppLayoutProps> = () => {
             <div className="flex items-center gap-4 text-[11px]">
               <span className="text-status-success font-medium flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-status-success" />
-                Frontend M2 Active
+                SimuLab Platform v0.7.0 (M1–M7 Verified)
               </span>
               <span>&bull;</span>
               <span>React 18</span>

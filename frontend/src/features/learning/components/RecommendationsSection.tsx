@@ -81,3 +81,4 @@ export const RecommendationsSection: React.FC<RecommendationsSectionProps> = ({
     </div>
   );
 };
+

@@ -1,6 +1,10 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, String, Boolean, Float, DateTime
 from app.db.base import Base
+
+
+def utc_now():
+    return datetime.now(timezone.utc)
 
 
 class TopicProgress(Base):
@@ -15,4 +19,4 @@ class TopicProgress(Base):
     best_quiz_score = Column(Float, default=0.0)
     last_quiz_score = Column(Float, default=0.0)
     completion_percentage = Column(Integer, default=0)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)

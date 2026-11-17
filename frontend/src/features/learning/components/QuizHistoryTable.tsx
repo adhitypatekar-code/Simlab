@@ -162,3 +162,4 @@ export const QuizHistoryTable: React.FC<QuizHistoryTableProps> = ({ quizzes }) =
     </div>
   );
 };
+

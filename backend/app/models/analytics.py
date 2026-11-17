@@ -1,6 +1,10 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, String, Boolean, Float, DateTime
 from app.db.base import Base
+
+
+def utc_now():
+    return datetime.now(timezone.utc)
 
 
 class QuizAttempt(Base):
@@ -15,7 +19,7 @@ class QuizAttempt(Base):
     correct_answers = Column(Integer, nullable=False)
     incorrect_answers = Column(Integer, nullable=False)
     completed = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    created_at = Column(DateTime, default=utc_now, index=True)
 
 
 class LearningActivity(Base):
@@ -26,7 +30,7 @@ class LearningActivity(Base):
     topic_id = Column(String, nullable=True, index=True)
     title = Column(String, nullable=False)
     description = Column(String, nullable=True)
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    timestamp = Column(DateTime, default=utc_now, index=True)
 
 
 class LearningSession(Base):
@@ -36,4 +40,4 @@ class LearningSession(Base):
     topic_id = Column(String, nullable=True, index=True)
     duration_seconds = Column(Integer, nullable=False)
     session_date = Column(String, nullable=False, index=True)  # YYYY-MM-DD
-    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    created_at = Column(DateTime, default=utc_now, index=True)

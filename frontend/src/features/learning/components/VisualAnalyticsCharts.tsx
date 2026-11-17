@@ -221,3 +221,4 @@ export const VisualAnalyticsCharts: React.FC<VisualAnalyticsChartsProps> = ({ su
     </div>
   );
 };
+
