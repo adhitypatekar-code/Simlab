@@ -7,13 +7,18 @@ from app.db.base import Base
 
 logger = logging.getLogger(__name__)
 
+# Normalize DATABASE_URL for PostgreSQL cloud providers (Render/Heroku/Supabase provide postgres:// which SQLAlchemy 2.0 requires as postgresql://)
+database_url = settings.DATABASE_URL
+if database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql://", 1)
+
 # Configure connect_args based on database dialect (SQLite requires check_same_thread=False for multi-threaded FastAPI workers)
 connect_args = {}
-if settings.DATABASE_URL.startswith("sqlite"):
+if database_url.startswith("sqlite"):
     connect_args = {"check_same_thread": False}
 
 engine = create_engine(
-    settings.DATABASE_URL,
+    database_url,
     connect_args=connect_args,
     pool_pre_ping=True,
     echo=False,
@@ -44,4 +49,3 @@ def init_db() -> None:
         logger.info("Database initialized successfully.")
     except Exception as exc:
         logger.warning("Database initialization skipped or encountered error: %s", exc)
-

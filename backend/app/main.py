@@ -19,17 +19,20 @@ app = FastAPI(
     version="0.1.0",
     description="SimuLab - Interactive Computer Science Simulation and Learning Platform API",
     openapi_url=f"{settings.API_V1_PREFIX}/openapi.json",
-    docs_url="/docs",
-    redoc_url="/redoc",
+    docs_url="/docs" if settings.APP_ENV != "production" else None,
+    redoc_url="/redoc" if settings.APP_ENV != "production" else None,
     lifespan=lifespan,
 )
 
-# CORS configuration
-origins = [
-    settings.FRONTEND_ORIGIN,
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
+# Parse allowed CORS origins from configuration
+origins = [o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()]
+if settings.FRONTEND_ORIGIN and settings.FRONTEND_ORIGIN not in origins:
+    origins.append(settings.FRONTEND_ORIGIN)
+
+if settings.APP_ENV == "development":
+    for local_origin in ["http://localhost:5173", "http://127.0.0.1:5173"]:
+        if local_origin not in origins:
+            origins.append(local_origin)
 
 app.add_middleware(
     CORSMiddleware,
@@ -47,7 +50,7 @@ app.include_router(api_router, prefix=settings.API_V1_PREFIX)
 def root():
     return {
         "message": "Welcome to SimuLab API",
-        "docs": "/docs",
+        "docs": "/docs" if settings.APP_ENV != "production" else "disabled in production",
         "health": f"{settings.API_V1_PREFIX}/health",
+        "environment": settings.APP_ENV,
     }
-

@@ -11,3 +11,4 @@ CORE_TOPICS = [
     {"topic_id": "queue-operations", "title": "Queue (FIFO)"},
     {"topic_id": "fcfs-scheduling", "title": "FCFS CPU Scheduling"},
 ]
+
