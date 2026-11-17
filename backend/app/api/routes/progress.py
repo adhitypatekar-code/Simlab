@@ -138,3 +138,4 @@ def reset_progress(db: Session = Depends(get_db)):
     db.query(TopicProgress).delete()
     ensure_all_topics_exist(db)
     return {"message": "All learning progress has been reset successfully."}
+

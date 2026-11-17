@@ -233,3 +233,4 @@ export const TheorySection: React.FC<TheorySectionProps> = ({ content }) => {
     </div>
   );
 };
+

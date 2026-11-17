@@ -177,3 +177,4 @@ export const ProgressOverview: React.FC<ProgressOverviewProps> = ({
     </div>
   );
 };
+

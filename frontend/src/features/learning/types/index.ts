@@ -135,3 +135,4 @@ export interface TopicProgressState {
   completionPercentage: number;
   lastVisited?: string;
 }
+

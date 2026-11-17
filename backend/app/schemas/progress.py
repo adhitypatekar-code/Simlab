@@ -42,3 +42,4 @@ class OverallProgressSummary(BaseModel):
     average_quiz_score: float = 0.0
     overall_completion_percentage: int = 0
     topics: list[TopicProgressResponse] = []
+
