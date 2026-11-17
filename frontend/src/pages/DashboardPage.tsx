@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Play, Sparkles, ArrowRight, Compass } from 'lucide-react';
+import { Play, Sparkles, ArrowRight, Compass, BookOpen } from 'lucide-react';
 import { SUBJECTS } from '@/data/subjects';
 import { SIMULATIONS } from '@/data/simulations';
 import { DEMO_STUDENT_STATS, RECENT_MODULES } from '@/data/dashboard';
@@ -44,9 +44,18 @@ export const DashboardPage: React.FC = () => {
                 Continue Learning: Bubble Sort
               </Button>
             </Link>
-            <Link to="/subjects">
+            <Link to="/learn">
               <Button
                 variant="secondary"
+                size="md"
+                leftIcon={<BookOpen className="w-4 h-4 text-brand-primary" />}
+              >
+                Knowledge Center (Theory & Quiz)
+              </Button>
+            </Link>
+            <Link to="/subjects">
+              <Button
+                variant="ghost"
                 size="md"
                 leftIcon={<Compass className="w-4 h-4" />}
               >

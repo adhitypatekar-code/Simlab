@@ -185,3 +185,4 @@ export const BinarySearchInputBar: React.FC<BinarySearchInputBarProps> = ({
     </div>
   );
 };
+

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, Play } from 'lucide-react';
+import { Clock, Play, BookOpen } from 'lucide-react';
 import { Simulation } from '@/types';
 import { Card, Badge, Button, ComingSoonBadge } from '@/components/ui';
 
@@ -57,17 +57,30 @@ export const SimulationCard: React.FC<SimulationCardProps> = ({ simulation }) =>
       {/* Footer CTA */}
       <div className="pt-2">
         {isAvailable ? (
-          <Link to={`/simulations/${simulation.slug}`} className="block">
-            <Button
-              variant="primary"
-              size="sm"
-              fullWidth
-              leftIcon={<Play className="w-3.5 h-3.5 fill-current" />}
-              className="group-hover:shadow-md"
-            >
-              Open Simulation
-            </Button>
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link to={`/simulations/${simulation.slug}`} className="flex-1">
+              <Button
+                variant="primary"
+                size="sm"
+                fullWidth
+                leftIcon={<Play className="w-3.5 h-3.5 fill-current" />}
+                className="group-hover:shadow-md"
+              >
+                Visualize
+              </Button>
+            </Link>
+
+            <Link to={`/learn/${simulation.slug}`} className="flex-1">
+              <Button
+                variant="secondary"
+                size="sm"
+                fullWidth
+                leftIcon={<BookOpen className="w-3.5 h-3.5 text-brand-primary" />}
+              >
+                Learn
+              </Button>
+            </Link>
+          </div>
         ) : (
           <div className="flex items-center justify-between gap-2 p-2 bg-slate-50 rounded-xl border border-dashed border-border-default">
             <ComingSoonBadge size="sm" label="Preview Coming (M3)" />

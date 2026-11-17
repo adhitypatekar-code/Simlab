@@ -268,3 +268,4 @@ export class StackExecutor implements SimulationExecutor<StackInput, StackState,
     return steps;
   }
 }
+

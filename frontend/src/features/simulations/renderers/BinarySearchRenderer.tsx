@@ -197,3 +197,4 @@ export const BinarySearchRenderer: React.FC<BinarySearchRendererProps> = ({
     </div>
   );
 };
+

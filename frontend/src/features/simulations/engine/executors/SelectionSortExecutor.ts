@@ -210,3 +210,4 @@ export class SelectionSortExecutor implements SimulationExecutor<number[], Array
     return steps;
   }
 }
+

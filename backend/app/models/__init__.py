@@ -1,7 +1,6 @@
 """
 Database models package for SimuLab.
-Foundation milestone M1: no application entities created yet.
 """
+from app.models.progress import TopicProgress
 
-__all__ = []
-
+__all__ = ["TopicProgress"]

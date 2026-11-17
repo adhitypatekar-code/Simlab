@@ -183,3 +183,4 @@ export const StackInputBar: React.FC<StackInputBarProps> = ({
     </div>
   );
 };
+

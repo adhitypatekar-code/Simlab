@@ -43,6 +43,17 @@ export const AppLayout: React.FC<AppLayoutProps> = () => {
           .join(' ');
         items.push({ label: title });
       }
+    } else if (parts[0] === 'learn') {
+      items.push({ label: 'Learning Modules', href: '/learn' });
+      if (parts[1]) {
+        const title = parts[1]
+          .split('-')
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(' ');
+        items.push({ label: title });
+      }
+    } else if (parts[0] === 'progress') {
+      items.push({ label: 'Learning Progress' });
     }
 
     return items;

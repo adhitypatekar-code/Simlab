@@ -13,6 +13,7 @@ import {
   X,
   ExternalLink,
   Sparkles,
+  GraduationCap,
 } from 'lucide-react';
 import { classNames } from '@/utils';
 
@@ -51,11 +52,17 @@ const NAV_ITEMS: NavItem[] = [
     isImplemented: true,
   },
   {
+    name: 'Learning Modules',
+    href: '/learn',
+    icon: GraduationCap,
+    isImplemented: true,
+    badge: 'M5',
+  },
+  {
     name: 'Learning Progress',
-    href: '#progress-modal',
+    href: '/progress',
     icon: BarChart2,
-    isImplemented: false,
-    badge: 'M3',
+    isImplemented: true,
   },
   {
     name: 'Bookmarks',

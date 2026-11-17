@@ -4,4 +4,7 @@ export * from './SubjectsPage';
 export * from './SubjectDetailPage';
 export * from './SimulationCatalogPage';
 export * from './SimulationWorkspacePage';
+export * from './LearningDashboardPage';
+export * from './TopicLearningPage';
+export * from './LearningProgressPage';
 export * from './NotFoundPage';

@@ -194,3 +194,4 @@ export const FCFSInputBar: React.FC<FCFSInputBarProps> = ({
     </div>
   );
 };
+

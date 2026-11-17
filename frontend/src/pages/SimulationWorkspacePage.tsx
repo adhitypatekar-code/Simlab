@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useParams, Navigate } from 'react-router-dom';
+import { useParams, Navigate, Link } from 'react-router-dom';
 import {
   Sparkles,
   BookOpen,
@@ -170,15 +170,27 @@ const ActiveEngineWorkspace: React.FC<ActiveEngineWorkspaceProps> = ({ definitio
           </p>
         </div>
 
-        {/* Complexity Quick Badge */}
-        <div className="shrink-0 bg-highlight/60 border border-brand-primary/20 rounded-2xl p-3.5 max-w-xs text-xs text-brand-primary">
-          <div className="flex items-center gap-2 font-bold mb-1">
-            <Sparkles className="w-4 h-4 text-brand-primary" />
-            <span>Time Complexity: {definition.complexity.timeWorst}</span>
+        {/* Right CTA and Complexity Quick Badge */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 shrink-0">
+          <Link to={`/learn/${definition.slug}`}>
+            <button
+              type="button"
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-brand-primary bg-highlight hover:bg-blue-100/80 border border-brand-primary/30 rounded-xl transition-all shadow-xs"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>Learn Theory & Quiz</span>
+            </button>
+          </Link>
+
+          <div className="bg-highlight/60 border border-brand-primary/20 rounded-2xl p-3 max-w-xs text-xs text-brand-primary">
+            <div className="flex items-center gap-2 font-bold mb-0.5">
+              <Sparkles className="w-3.5 h-3.5 text-brand-primary" />
+              <span>Time Complexity: {definition.complexity.timeWorst}</span>
+            </div>
+            <span className="text-[11px] text-text-secondary block">
+              Space: {definition.complexity.spaceComplexity} &bull; Best: {definition.complexity.timeBest}
+            </span>
           </div>
-          <span className="text-[11px] text-text-secondary block">
-            Space: {definition.complexity.spaceComplexity} &bull; Best: {definition.complexity.timeBest}
-          </span>
         </div>
       </div>
 
