@@ -1,6 +1,8 @@
 export interface HealthResponse {
   status: string;
   application: string;
+  database?: string;
+  environment?: string;
 }
 
 export type SubjectId = 'dsa' | 'os' | 'oop' | 'cn';

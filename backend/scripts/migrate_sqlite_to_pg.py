@@ -4,7 +4,7 @@ SimuLab Safe Database Migration Utility: SQLite -> PostgreSQL / JSON Export
 Features:
 1. Non-destructive: Reads from existing SQLite database without modifying or deleting records.
 2. Creates an idempotent JSON snapshot of all tables in backend/backups/.
-3. If target DATABASE_URL is provided, migrates records into PostgreSQL with schema initialization and deduplication.
+3. If target DATABASE_URL is provided, migrates records into PostgreSQL with schema initialization, timestamp parsing, and rollback safety.
 4. Reports verification statistics for source vs target record counts.
 
 Usage:
@@ -130,6 +130,15 @@ def save_backup_file(data: dict) -> str:
     return str(backup_file)
 
 
+def parse_iso_dt(iso_str: str | None) -> datetime | None:
+    if not iso_str:
+        return None
+    try:
+        return datetime.fromisoformat(iso_str)
+    except Exception:
+        return None
+
+
 def import_into_target_database(target_url: str, data: dict):
     """Initialize schema and import records into target PostgreSQL database."""
     # Normalize postgres:// to postgresql://
@@ -160,6 +169,7 @@ def import_into_target_database(target_url: str, data: dict):
                     best_quiz_score=item["best_quiz_score"],
                     last_quiz_score=item["last_quiz_score"],
                     completion_percentage=item["completion_percentage"],
+                    updated_at=parse_iso_dt(item.get("updated_at")),
                 )
                 db.add(row)
         db.commit()
@@ -175,6 +185,7 @@ def import_into_target_database(target_url: str, data: dict):
                 correct_answers=item["correct_answers"],
                 incorrect_answers=item["incorrect_answers"],
                 completed=item["completed"],
+                created_at=parse_iso_dt(item.get("created_at")),
             )
             db.add(row)
         db.commit()
@@ -186,6 +197,7 @@ def import_into_target_database(target_url: str, data: dict):
                 topic_id=item["topic_id"],
                 title=item["title"],
                 description=item["description"],
+                timestamp=parse_iso_dt(item.get("timestamp")),
             )
             db.add(row)
         db.commit()
@@ -196,11 +208,16 @@ def import_into_target_database(target_url: str, data: dict):
                 topic_id=item["topic_id"],
                 duration_seconds=item["duration_seconds"],
                 session_date=item["session_date"],
+                created_at=parse_iso_dt(item.get("created_at")),
             )
             db.add(row)
         db.commit()
 
-        print("  ✓ Target database import completed successfully.")
+        print("  ✓ Target database import completed successfully with transaction commit.")
+    except Exception as exc:
+        db.rollback()
+        print(f"  ✗ Error during target import: {exc}. Rolled back all changes.")
+        raise
     finally:
         db.close()
 
@@ -232,15 +249,14 @@ def main():
         print(f"\n3. Migrating to target PostgreSQL database...")
         import_into_target_database(args.target_db, data)
     else:
-        print("\n3. Target database not specified (--target-db).")
-        print("   Snapshot created. When target PostgreSQL instance is provisioned, run:")
+        print("\n3. Live PostgreSQL database migration: NOT TESTED (no target database URL supplied).")
+        print("   Non-destructive JSON snapshot created. When target PostgreSQL instance is provisioned, execute:")
         print(f"   python backend/scripts/migrate_sqlite_to_pg.py --target-db postgresql://USER:PASS@HOST:5432/DB")
 
     print("\n===============================================================")
-    print("   Migration Plan & Snapshot Completed Successfully!           ")
-    print("===============================================================\n")
+    print("   Migration Snapshot & Verification Completed Successfully!   ")
+    print("===============================================================")
 
 
 if __name__ == "__main__":
     main()
-
