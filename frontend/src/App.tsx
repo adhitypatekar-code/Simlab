@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AppLayout } from '@/layouts/AppLayout';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import { ToastProvider } from '@/components/ui';
 import {
   HomePage,
   DashboardPage,
@@ -19,8 +20,9 @@ import {
 export const App: React.FC = () => {
   return (
     <ErrorBoundary>
-      <BrowserRouter>
-        <Routes>
+      <ToastProvider>
+        <BrowserRouter>
+          <Routes>
           {/* Public Landing Page */}
           <Route path="/" element={<HomePage />} />
 
@@ -46,7 +48,8 @@ export const App: React.FC = () => {
           </Route>
         </Routes>
       </BrowserRouter>
-    </ErrorBoundary>
+    </ToastProvider>
+  </ErrorBoundary>
   );
 };
 

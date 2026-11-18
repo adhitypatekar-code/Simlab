@@ -15,6 +15,7 @@ export default defineConfig({
     host: true,
   },
   build: {
+    sourcemap: false, // Production security: avoid publishing internal maps
     rollupOptions: {
       output: {
         manualChunks: {

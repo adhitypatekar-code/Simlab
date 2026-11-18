@@ -21,6 +21,7 @@ import {
 import { SUBJECTS } from '@/data/subjects';
 import { SIMULATIONS } from '@/data/simulations';
 import { Button, Card, Badge } from '@/components/ui';
+import { API_DOCS_URL } from '@/services/api';
 
 export const HomePage: React.FC = () => {
   const featuredSimulations = SIMULATIONS.filter((s) => s.status === 'available').slice(0, 4);
@@ -551,7 +552,7 @@ export const HomePage: React.FC = () => {
                 <li><Link to="/dashboard" className="hover:text-brand-primary">Student Dashboard</Link></li>
                 <li><Link to="/simulations" className="hover:text-brand-primary">Simulation Catalogue</Link></li>
                 <li><Link to="/subjects" className="hover:text-brand-primary">Subject Explorer</Link></li>
-                <li><a href="http://localhost:8000/docs" target="_blank" rel="noreferrer" className="hover:text-brand-primary">API Documentation</a></li>
+                <li><a href={API_DOCS_URL} target="_blank" rel="noreferrer" className="hover:text-brand-primary">API Documentation</a></li>
               </ul>
             </div>
 

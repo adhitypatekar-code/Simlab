@@ -14,26 +14,41 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenMobileMenu, breadcrumbs })
   const [searchQuery, setSearchQuery] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [backendHealth, setBackendHealth] = useState<HealthResponse | null>(null);
-  const [backendStatus, setBackendStatus] = useState<'checking' | 'connected' | 'disconnected'>('checking');
+  const [backendStatus, setBackendStatus] = useState<'checking' | 'connected' | 'waking' | 'disconnected'>('checking');
   const navigate = useNavigate();
 
   useEffect(() => {
     let isMounted = true;
-    checkBackendHealth()
-      .then((data) => {
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const probe = async (isRetry = false) => {
+      try {
+        const data = await checkBackendHealth({ timeoutMs: 5000, retries: 0 });
         if (isMounted) {
           setBackendHealth(data);
           setBackendStatus('connected');
         }
-      })
-      .catch(() => {
+      } catch {
         if (isMounted) {
-          setBackendStatus('disconnected');
+          if (!isRetry) {
+            // First probe failed: free tier instance might be spinning up from cold sleep
+            setBackendStatus('waking');
+            retryTimer = setTimeout(() => {
+              probe(true);
+            }, 3500);
+          } else {
+            // Second probe failed: mark disconnected/local-only
+            setBackendStatus('disconnected');
+          }
         }
-      });
+      }
+    };
+
+    probe(false);
 
     return () => {
       isMounted = false;
+      if (retryTimer) clearTimeout(retryTimer);
     };
   }, []);
 
@@ -82,10 +97,12 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenMobileMenu, breadcrumbs })
         <div
           title={
             backendStatus === 'connected'
-              ? `Backend Connected: ${backendHealth?.application}`
+              ? `Backend Connected: ${backendHealth?.application || 'simulab-backend'} (${backendHealth?.environment || 'online'})`
+              : backendStatus === 'waking'
+              ? 'Connecting to backend... Free cloud instances may take a few seconds to spin up from sleep.'
               : backendStatus === 'checking'
               ? 'Probing Backend API...'
-              : 'Backend API offline (run uvicorn app.main:app)'
+              : 'Backend API offline or sleeping. Local progress persistence is active.'
           }
           className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border bg-bg-secondary border-border-default cursor-help select-none"
         >
@@ -93,6 +110,12 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenMobileMenu, breadcrumbs })
             <>
               <span className="w-2 h-2 rounded-full bg-status-success animate-pulse" />
               <span className="text-status-success font-semibold">API Live</span>
+            </>
+          )}
+          {backendStatus === 'waking' && (
+            <>
+              <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+              <span className="text-amber-600 font-semibold">Waking API...</span>
             </>
           )}
           {backendStatus === 'checking' && (
@@ -103,8 +126,8 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenMobileMenu, breadcrumbs })
           )}
           {backendStatus === 'disconnected' && (
             <>
-              <span className="w-2 h-2 rounded-full bg-amber-400" />
-              <span className="text-text-secondary">API Dev Mode</span>
+              <span className="w-2 h-2 rounded-full bg-slate-400" />
+              <span className="text-text-secondary">Local Persistence</span>
             </>
           )}
         </div>

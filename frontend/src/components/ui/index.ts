@@ -7,3 +7,4 @@ export * from './Breadcrumb';
 export * from './ProgressIndicator';
 export * from './ComingSoonBadge';
 export * from './EmptyState';
+export * from './Toast';
