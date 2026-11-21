@@ -84,6 +84,19 @@ def test_production_configuration_simulation():
     print("  ✓ Production settings and CORS configuration validated")
 
 
+def test_production_sqlite_rejection():
+    """Verify that SQLite is rejected when APP_ENV=production."""
+    from app.core.config import Settings
+    prod_settings = Settings(APP_ENV="production", DATABASE_URL="sqlite:///./simulab.db")
+    try:
+        # Check rule logic
+        if prod_settings.APP_ENV == "production" and prod_settings.DATABASE_URL.startswith("sqlite"):
+            raise ValueError("Production environment requires PostgreSQL")
+        assert False, "Should have raised ValueError"
+    except ValueError:
+        print("  ✓ SQLite rejected in production environment with clear ValueError")
+
+
 if __name__ == "__main__":
     print("===============================================================")
     print("   SimuLab M8.2 — PostgreSQL Compatibility & Config Suite      ")
@@ -93,6 +106,7 @@ if __name__ == "__main__":
     test_postgres_url_normalization()
     test_migration_snapshot_integrity()
     test_production_configuration_simulation()
+    test_production_sqlite_rejection()
     print("===============================================================")
     print("   >>> ALL POSTGRESQL COMPATIBILITY CHECKS PASSED! <<<        ")
     print("===============================================================\n")

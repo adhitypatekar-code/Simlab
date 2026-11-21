@@ -7,15 +7,27 @@ from app.db.base import Base
 
 logger = logging.getLogger(__name__)
 
-# Normalize DATABASE_URL for PostgreSQL cloud providers (Render/Heroku/Supabase provide postgres:// which SQLAlchemy 2.0 requires as postgresql://)
+# Normalize DATABASE_URL for PostgreSQL cloud providers (Render/Heroku/Supabase/Neon)
 database_url = settings.DATABASE_URL
 if database_url.startswith("postgres://"):
     database_url = database_url.replace("postgres://", "postgresql://", 1)
 
+# Enforce PostgreSQL in production environment
+if settings.APP_ENV == "production" and database_url.startswith("sqlite"):
+    raise ValueError(
+        "Production environment (APP_ENV=production) requires a PostgreSQL DATABASE_URL. "
+        "SQLite is strictly restricted to local development (APP_ENV=development)."
+    )
+
+# For Neon serverless PostgreSQL, ensure SSL mode is active
+if "neon.tech" in database_url and "sslmode=" not in database_url:
+    delimiter = "&" if "?" in database_url else "?"
+    database_url = f"{database_url}{delimiter}sslmode=require"
+
 # Configure engine kwargs based on dialect (PostgreSQL gets pooling; SQLite gets check_same_thread)
 engine_kwargs = {
     "echo": False,
-    "pool_pre_ping": True,  # Actively tests connections before issuing queries
+    "pool_pre_ping": True,  # Actively tests connections before issuing queries (vital for Neon serverless resume)
 }
 
 if database_url.startswith("sqlite"):
