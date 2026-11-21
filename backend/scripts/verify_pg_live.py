@@ -24,6 +24,7 @@ from datetime import datetime, timezone
 
 # Add backend directory to sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+import app.core.dns_fallback
 
 from sqlalchemy import create_engine, text, inspect
 from sqlalchemy.orm import sessionmaker
@@ -195,7 +196,8 @@ def main():
     parser.add_argument("--sqlite-db", default="simulab.db", help="Source SQLite DB to compare against")
     args = parser.parse_args()
 
-    db_url = args.db_url or os.environ.get("DATABASE_URL")
+    from dotenv import dotenv_values
+    db_url = args.db_url or os.environ.get("DATABASE_URL") or dotenv_values("backend/.env").get("DATABASE_URL")
     if not db_url or db_url.startswith("sqlite"):
         print("Notice: No live PostgreSQL DATABASE_URL provided.")
         print("Usage: python backend/scripts/verify_pg_live.py --db-url postgresql://USER:PASS@HOST:5432/DB?sslmode=require")

@@ -6,6 +6,11 @@ Tests database connectivity without exposing usernames or passwords in terminal 
 import sys
 import os
 import re
+
+# Ensure backend directory is in path and setup DNS fallback
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+import app.core.dns_fallback
+
 from dotenv import dotenv_values
 from sqlalchemy import create_engine, text
 
@@ -47,7 +52,10 @@ def verify_connection(target_url: str | None = None) -> bool:
             assert val == 1
             pg_ver = conn.execute(text("SELECT version();")).scalar()
             ssl_active = conn.execute(text("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid();")).scalar()
-            print(f"  ✓ Connected to PostgreSQL engine.")
+            current_db = conn.execute(text("SELECT current_database();")).scalar()
+            current_user = conn.execute(text("SELECT current_user;")).scalar()
+            print(f"  ✓ Connected to PostgreSQL engine successfully!")
+            print(f"  ✓ Target Database Identity: {current_db} (User: {current_user})")
             print(f"  ✓ Version: {pg_ver.split(',')[0] if pg_ver else 'PostgreSQL'}")
             print(f"  ✓ SSL Active: {ssl_active}")
         print("✓ PostgreSQL and SSL connectivity successfully verified!")

@@ -29,6 +29,7 @@ from pathlib import Path
 
 # Add backend directory to sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+import app.core.dns_fallback
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
@@ -320,10 +321,17 @@ def main():
     backup_file = save_backup_file(data)
     print(f"\n2. Saved non-destructive JSON snapshot to:\n   {backup_file}")
 
-    # 3. Target import (if requested)
-    if args.target_db:
+    # 3. Target import (if requested or configured in backend/.env)
+    target_url = args.target_db or os.environ.get("DATABASE_URL")
+    if not target_url:
+        from dotenv import dotenv_values
+        target_url = dotenv_values("backend/.env").get("DATABASE_URL")
+    if target_url and target_url.startswith("sqlite"):
+        target_url = None
+
+    if target_url:
         print(f"\n3. Migrating to target PostgreSQL database...")
-        counts = import_into_target_database(args.target_db, data)
+        counts = import_into_target_database(target_url, data)
         print(f"\nTarget Database Summary:")
         print(f"  - Topic Progress: {counts['topic_progress']}/{len(data['topic_progress'])} verified")
         print(f"  - Quiz Attempts: {counts['quiz_attempts']}/{len(data['quiz_attempts'])} verified")

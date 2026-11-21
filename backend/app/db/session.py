@@ -2,6 +2,7 @@ from collections.abc import Generator
 import logging
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, Session
+import app.core.dns_fallback
 from app.core.config import settings
 from app.db.base import Base
 
