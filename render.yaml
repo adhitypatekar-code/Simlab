@@ -22,12 +22,12 @@ services:
         value: http://localhost:5173,http://127.0.0.1:5173
       - key: FRONTEND_ORIGIN
         fromService:
-          name: simulab-frontend
+          name: Simlab-Mini-project
           type: web
           envVarKey: RENDER_EXTERNAL_URL
 
   - type: web
-    name: simulab-frontend
+    name: Simlab-Mini-project
     runtime: static
     branch: main
     rootDir: frontend
