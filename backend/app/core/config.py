@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     FRONTEND_ORIGIN: str = "http://localhost:5173"
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
     API_V1_PREFIX: str = "/api/v1"
+    AUTH_SECRET_KEY: str = "local-development-secret-change-before-deploying"
 
     # Production Logging & Performance Configuration
     LOG_LEVEL: str = "INFO"

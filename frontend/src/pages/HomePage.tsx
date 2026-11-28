@@ -59,6 +59,8 @@ export const HomePage: React.FC = () => {
           </nav>
 
           <div className="flex items-center gap-3">
+            <Link to="/login" className="hidden sm:block"><Button variant="ghost" size="sm">Sign in</Button></Link>
+            <Link to="/register" className="hidden sm:block"><Button variant="secondary" size="sm">Create account</Button></Link>
             <Link to="/dashboard">
               <Button variant="primary" size="sm" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
                 Launch Platform

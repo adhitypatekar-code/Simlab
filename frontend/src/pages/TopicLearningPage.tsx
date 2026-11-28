@@ -12,6 +12,7 @@ import {
   ActiveSessionPill,
 } from '@/features/learning/components';
 import { Badge, Button } from '@/components/ui';
+import { BookmarkButton } from '@/features/bookmarks/BookmarkButton';
 import {
   BookOpen,
   PlaySquare,
@@ -102,6 +103,14 @@ export const TopicLearningPage: React.FC = () => {
 
         {/* Action Buttons: Visualize and Progress */}
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <BookmarkButton resource={{
+            resource_type: 'topic',
+            resource_id: topicId,
+            title: content.title,
+            href: `/learn/${topicId}`,
+            subject: content.subjectName,
+            description: content.introduction.definition,
+          }} />
           <Link to={`/simulations/${content.slug}`}>
             <Button
               variant="primary"

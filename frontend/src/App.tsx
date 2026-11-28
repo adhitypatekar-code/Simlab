@@ -3,6 +3,9 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AppLayout } from '@/layouts/AppLayout';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { ToastProvider } from '@/components/ui';
+import { RequireAuth } from '@/components/common/RequireAuth';
+import { BookmarksProvider } from '@/features/bookmarks/BookmarksContext';
+import { MotionPreferenceProvider } from '@/features/settings/MotionPreferenceContext';
 import {
   HomePage,
   DashboardPage,
@@ -15,19 +18,25 @@ import {
   LearningProgressPage,
   AnalyticsDashboardPage,
   NotFoundPage,
+  AuthPage,
+  BookmarksPage,
+  SettingsPage,
 } from '@/pages';
 
 export const App: React.FC = () => {
   return (
     <ErrorBoundary>
       <ToastProvider>
+        <MotionPreferenceProvider>
         <BrowserRouter>
           <Routes>
           {/* Public Landing Page */}
           <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<AuthPage />} />
+          <Route path="/register" element={<AuthPage />} />
 
           {/* Platform Application Pages (wrapped in global AppLayout with Sidebar & TopNav) */}
-          <Route element={<AppLayout />}>
+          <Route element={<RequireAuth><BookmarksProvider><AppLayout /></BookmarksProvider></RequireAuth>}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/subjects" element={<SubjectsPage />} />
             <Route path="/subjects/:subjectId" element={<SubjectDetailPage />} />
@@ -42,12 +51,15 @@ export const App: React.FC = () => {
 
             {/* Advanced Progress Tracking & Learning Analytics (M6) */}
             <Route path="/analytics" element={<AnalyticsDashboardPage />} />
+            <Route path="/bookmarks" element={<BookmarksPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
 
             {/* Catch-all 404 Route */}
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
       </BrowserRouter>
+        </MotionPreferenceProvider>
     </ToastProvider>
   </ErrorBoundary>
   );

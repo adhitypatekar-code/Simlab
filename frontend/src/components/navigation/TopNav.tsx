@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Menu, Bell, Activity } from 'lucide-react';
-import { checkBackendHealth } from '@/services/api';
+import { Menu, Bell, Activity, LogOut } from 'lucide-react';
+import { AUTH_TOKEN_KEY, checkBackendHealth } from '@/services/api';
 import { HealthResponse } from '@/types';
 import { SearchInput, Breadcrumb, BreadcrumbItem } from '@/components/ui';
 
@@ -58,6 +58,11 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenMobileMenu, breadcrumbs })
       // Navigate to simulation catalog with search query
       navigate(`/simulations?q=${encodeURIComponent(value.trim())}`);
     }
+  };
+
+  const handleSignOut = () => {
+    window.localStorage.removeItem(AUTH_TOKEN_KEY);
+    navigate('/login', { replace: true });
   };
 
   return (
@@ -187,6 +192,9 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenMobileMenu, breadcrumbs })
             <span className="text-[10px] text-text-secondary">CS Undergraduate</span>
           </div>
         </div>
+        <button type="button" onClick={handleSignOut} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold text-text-secondary hover:bg-bg-secondary hover:text-text-primary" aria-label="Sign out">
+          <LogOut className="h-4 w-4" /><span className="hidden sm:inline">Sign out</span>
+        </button>
       </div>
     </header>
   );

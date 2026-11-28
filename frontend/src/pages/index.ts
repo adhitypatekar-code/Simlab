@@ -9,3 +9,6 @@ export * from './TopicLearningPage';
 export * from './LearningProgressPage';
 export * from './AnalyticsDashboardPage';
 export * from './NotFoundPage';
+export * from './AuthPage';
+export * from './BookmarksPage';
+export * from './SettingsPage';

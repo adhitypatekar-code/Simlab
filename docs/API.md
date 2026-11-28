@@ -79,6 +79,34 @@ Provides an entrypoint with hyperlinks to API docs and health endpoint.
 }
 ```
 
+### 3.3 Authentication
+
+Authentication uses the existing FastAPI + SQLAlchemy service. Passwords are stored as PBKDF2-SHA256 hashes; successful register/login requests return a signed bearer token with a 12-hour expiry. The frontend sends it in the `Authorization: Bearer <token>` header to `/auth/me`.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/api/v1/auth/register` | Create an account from an email and password (minimum 8 characters). Returns `409` when the email is already registered. |
+| `POST` | `/api/v1/auth/login` | Verify credentials and issue an access token. |
+| `GET` | `/api/v1/auth/me` | Return the signed-in user's id and email; requires a valid bearer token. |
+
+Set `AUTH_SECRET_KEY` to a unique random value of at least 32 characters in production. Render is configured to generate this value. The frontend stores the short-lived access token in browser local storage; production hardening should move this to secure, HttpOnly cookies.
+
+The current progress and analytics endpoints are still shared and do not require authentication. This first auth milestone protects the frontend routes and provides verified identity, but does not yet make progress records private per account. See [improvement.md](../improvement.md) for the data isolation migration recommendation.
+
+### 3.4 Bookmarks and account settings
+
+These endpoints require a valid bearer token and operate only on the current account.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/bookmarks` | List the signed-in user's saved lessons and simulations. |
+| `POST` | `/api/v1/bookmarks` | Save an item identified by type and slug, with its display label and internal app route. Repeated requests for an already-saved item return the existing record. |
+| `DELETE` | `/api/v1/bookmarks/{id}` | Remove one of the signed-in user's saved items. |
+| `GET` | `/api/v1/settings` | Read saved preferences or server defaults. |
+| `PUT` | `/api/v1/settings` | Save language, weekly study goal, reduced motion, and learning reminder preferences. |
+
+Bookmarks and preferences are scoped to `user_id` in the existing SQLAlchemy database. Supported language values are `en`, `es`, `hi`, `fr`, and `de`; the current frontend itself is English-only. Reminder preferences are stored, but email/push delivery is not implemented.
+
 ---
 
 ## 4. Planned Future API Organization

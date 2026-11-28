@@ -52,6 +52,119 @@ export const API_BASE_URL = normalizeApiUrl(rawEnvUrl);
 export const BACKEND_ROOT_URL = extractBackendRootUrl(API_BASE_URL);
 export const API_DOCS_URL = `${BACKEND_ROOT_URL}/docs`;
 
+export interface AuthUser {
+  id: number;
+  email: string;
+}
+
+export interface AuthResult {
+  access_token: string;
+  token_type: string;
+  user: AuthUser;
+}
+
+export const AUTH_TOKEN_KEY = 'simulab_access_token';
+
+export type BookmarkResourceType = 'simulation' | 'topic';
+
+export interface BookmarkRecord {
+  id: number;
+  resource_type: BookmarkResourceType;
+  resource_id: string;
+  title: string;
+  href: string;
+  subject: string;
+  description: string;
+  created_at: string;
+}
+
+export interface BookmarkInput extends Omit<BookmarkRecord, 'id' | 'created_at'> {}
+
+export interface UserSettings {
+  language: 'en' | 'es' | 'hi' | 'fr' | 'de';
+  weekly_study_goal_minutes: number;
+  reduced_motion: boolean;
+  learning_reminders: boolean;
+  updated_at?: string | null;
+}
+
+export const DEFAULT_USER_SETTINGS: UserSettings = {
+  language: 'en',
+  weekly_study_goal_minutes: 300,
+  reduced_motion: false,
+  learning_reminders: false,
+};
+
+async function authenticatedRequest(path: string, options: RequestInit = {}): Promise<Response> {
+  const token = window.localStorage.getItem(AUTH_TOKEN_KEY);
+  const response = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers: {
+      Accept: 'application/json',
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
+  });
+  if (response.status === 401) {
+    window.localStorage.removeItem(AUTH_TOKEN_KEY);
+    window.location.assign('/login');
+    throw new Error('Your session has expired. Please sign in again.');
+  }
+  return response;
+}
+
+async function parseApiResponse<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(typeof body.detail === 'string' ? body.detail : 'The request could not be completed.');
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json();
+}
+
+export async function getBookmarks(): Promise<BookmarkRecord[]> {
+  return parseApiResponse(await authenticatedRequest('/bookmarks'));
+}
+
+export async function addBookmark(bookmark: BookmarkInput): Promise<BookmarkRecord> {
+  return parseApiResponse(await authenticatedRequest('/bookmarks', { method: 'POST', body: JSON.stringify(bookmark) }));
+}
+
+export async function removeBookmark(bookmarkId: number): Promise<void> {
+  return parseApiResponse(await authenticatedRequest(`/bookmarks/${bookmarkId}`, { method: 'DELETE' }));
+}
+
+export async function getUserSettings(): Promise<UserSettings> {
+  return parseApiResponse(await authenticatedRequest('/settings'));
+}
+
+export async function saveUserSettings(settings: UserSettings): Promise<UserSettings> {
+  return parseApiResponse(await authenticatedRequest('/settings', { method: 'PUT', body: JSON.stringify(settings) }));
+}
+
+export async function authenticate(email: string, password: string, register = false): Promise<AuthResult> {
+  const response = await fetchWithTimeout(`${API_BASE_URL}/auth/${register ? 'register' : 'login'}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const detail = typeof body.detail === 'string' ? body.detail : 'Authentication failed. Please try again.';
+    throw new Error(detail);
+  }
+  return body as AuthResult;
+}
+
+export async function getCurrentUser(token: string): Promise<AuthUser> {
+  const response = await fetchWithTimeout(`${API_BASE_URL}/auth/me`, {
+    headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error('Your session has expired. Please sign in again.');
+  return response.json();
+}
+
 export interface FetchOptions extends RequestInit {
   timeoutMs?: number;
   retries?: number;

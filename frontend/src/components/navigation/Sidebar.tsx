@@ -74,17 +74,15 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     name: 'Bookmarks',
-    href: '#bookmarks-modal',
+    href: '/bookmarks',
     icon: Bookmark,
-    isImplemented: false,
-    badge: 'Soon',
+    isImplemented: true,
   },
   {
     name: 'Settings',
-    href: '#settings-modal',
+    href: '/settings',
     icon: Settings,
-    isImplemented: false,
-    badge: 'Soon',
+    isImplemented: true,
   },
 ];
 

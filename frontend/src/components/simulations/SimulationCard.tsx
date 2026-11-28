@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Clock, Play, BookOpen } from 'lucide-react';
 import { Simulation } from '@/types';
 import { Card, Badge, Button, ComingSoonBadge } from '@/components/ui';
+import { BookmarkButton } from '@/features/bookmarks/BookmarkButton';
 
 export interface SimulationCardProps {
   simulation: Simulation;
@@ -27,6 +28,14 @@ export const SimulationCard: React.FC<SimulationCardProps> = ({ simulation }) =>
             <Badge variant={difficultyVariant} size="sm">
               {simulation.difficulty}
             </Badge>
+            <BookmarkButton compact resource={{
+              resource_type: 'simulation',
+              resource_id: simulation.slug,
+              title: simulation.title,
+              href: `/simulations/${simulation.slug}`,
+              subject: simulation.subjectName,
+              description: simulation.description,
+            }} />
           </div>
         </div>
 
