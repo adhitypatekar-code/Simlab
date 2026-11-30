@@ -1,4 +1,4 @@
-import React, { FormEvent, useState } from 'react';
+import React, { FormEvent, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, Layers, LockKeyhole, Mail } from 'lucide-react';
 import { authenticate, AUTH_TOKEN_KEY } from '@/services/api';
@@ -15,6 +15,12 @@ export const AuthPage: React.FC = () => {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const token = window.localStorage.getItem(AUTH_TOKEN_KEY);
+
+  useEffect(() => {
+    setError('');
+    setPassword('');
+    setConfirmPassword('');
+  }, [isRegister]);
 
   if (token) return <Navigate to="/dashboard" replace />;
 
@@ -74,7 +80,7 @@ export const AuthPage: React.FC = () => {
 
               <form className="mt-8 space-y-5" onSubmit={onSubmit}>
                 <label className="block text-sm font-semibold text-text-primary" htmlFor="email">Email address
-                  <span className="relative mt-2 block"><Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input id="email" className={inputClass} type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required /></span>
+                  <span className="relative mt-2 block"><Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input id="email" className={inputClass} type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required /></span>
                 </label>
                 <label className="block text-sm font-semibold text-text-primary" htmlFor="password">Password
                   <span className="relative mt-2 block"><LockKeyhole className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input id="password" className={`${inputClass} pr-12`} type={showPassword ? 'text' : 'password'} autoComplete={isRegister ? 'new-password' : 'current-password'} placeholder="At least 8 characters" minLength={8} maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} required /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-text-primary">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></span>
@@ -83,7 +89,7 @@ export const AuthPage: React.FC = () => {
                   <span className="relative mt-2 block"><LockKeyhole className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input id="confirm-password" className={inputClass} type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="Enter your password again" minLength={8} maxLength={128} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required /></span>
                 </label>}
                 {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-                <Button type="submit" fullWidth disabled={submitting} className="!py-3">{submitting ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in'}</Button>
+                <Button type="submit" fullWidth disabled={submitting} aria-busy={submitting} className="!py-3">{submitting ? 'Please wait...' : isRegister ? 'Create account' : 'Sign in'}</Button>
               </form>
 
               <p className="mt-6 text-center text-sm text-text-secondary">{isRegister ? 'Already have an account?' : 'New to SimuLab?'}{' '}

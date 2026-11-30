@@ -144,17 +144,33 @@ export async function saveUserSettings(settings: UserSettings): Promise<UserSett
 }
 
 export async function authenticate(email: string, password: string, register = false): Promise<AuthResult> {
-  const response = await fetchWithTimeout(`${API_BASE_URL}/auth/${register ? 'register' : 'login'}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const detail = typeof body.detail === 'string' ? body.detail : 'Authentication failed. Please try again.';
-    throw new Error(detail);
+  try {
+    const response = await fetchWithTimeout(`${API_BASE_URL}/auth/${register ? 'register' : 'login'}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ email: email.trim(), password }),
+      // Render's free service can take a while to wake after inactivity.
+      timeoutMs: 60000,
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const detail = typeof body.detail === 'string'
+        ? body.detail
+        : Array.isArray(body.detail)
+          ? body.detail.map((issue: { msg?: string }) => issue.msg).filter(Boolean).join(' ')
+          : 'Authentication failed. Please check your details and try again.';
+      throw new Error(detail);
+    }
+    return body as AuthResult;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new Error('The server is taking longer than expected to respond. Please try again in a moment.');
+    }
+    if (error instanceof TypeError) {
+      throw new Error('Could not reach the server. Check your internet connection and try again.');
+    }
+    throw error;
   }
-  return body as AuthResult;
 }
 
 export async function getCurrentUser(token: string): Promise<AuthUser> {
