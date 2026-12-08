@@ -1,6 +1,6 @@
 from collections.abc import Generator
 import logging
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker, Session
 import app.core.dns_fallback
 from app.core.config import settings
@@ -45,6 +45,24 @@ engine = create_engine(database_url, **engine_kwargs)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
+def _ensure_user_profile_columns() -> None:
+    """Add profile columns to existing databases without recreating or deleting records."""
+    inspector = inspect(engine)
+    if "users" not in inspector.get_table_names():
+        return
+    existing = {column["name"] for column in inspector.get_columns("users")}
+    additions = [
+        ("full_name", "VARCHAR(200)"),
+        ("college", "VARCHAR(200)"),
+        ("course", "VARCHAR(200)"),
+        ("year_of_study", "VARCHAR(50)"),
+    ]
+    with engine.begin() as connection:
+        for column_name, column_type in additions:
+            if column_name not in existing:
+                connection.execute(text(f'ALTER TABLE users ADD COLUMN "{column_name}" {column_type}'))
+
+
 def get_db() -> Generator[Session, None, None]:
     """
     FastAPI dependency yielding a SQLAlchemy database session.
@@ -67,6 +85,7 @@ def init_db() -> None:
     """
     try:
         Base.metadata.create_all(bind=engine)
+        _ensure_user_profile_columns()
         logger.info("Database initialized successfully.")
     except Exception as exc:
         logger.warning("Database initialization skipped or encountered error: %s", exc)

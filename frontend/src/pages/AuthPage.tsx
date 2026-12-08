@@ -1,6 +1,6 @@
 import React, { FormEvent, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Eye, EyeOff, Layers, LockKeyhole, Mail } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Layers, LockKeyhole, Mail, UserRound } from 'lucide-react';
 import { authenticate, AUTH_TOKEN_KEY } from '@/services/api';
 import { Button } from '@/components/ui';
 
@@ -9,6 +9,10 @@ export const AuthPage: React.FC = () => {
   const navigate = useNavigate();
   const isRegister = location.pathname === '/register';
   const [email, setEmail] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [college, setCollege] = useState('');
+  const [course, setCourse] = useState('');
+  const [yearOfStudy, setYearOfStudy] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -20,6 +24,10 @@ export const AuthPage: React.FC = () => {
     setError('');
     setPassword('');
     setConfirmPassword('');
+    setFullName('');
+    setCollege('');
+    setCourse('');
+    setYearOfStudy('');
   }, [isRegister]);
 
   if (token) return <Navigate to="/dashboard" replace />;
@@ -33,7 +41,17 @@ export const AuthPage: React.FC = () => {
     }
     setSubmitting(true);
     try {
-      const result = await authenticate(email.trim(), password, isRegister);
+      if (isRegister && fullName.trim().length < 2) {
+        setError('Please enter your full name.');
+        setSubmitting(false);
+        return;
+      }
+      const result = await authenticate(email.trim(), password, isRegister, isRegister ? {
+        full_name: fullName.trim(),
+        college: college.trim() || undefined,
+        course: course.trim() || undefined,
+        year_of_study: yearOfStudy.trim() || undefined,
+      } : undefined);
       window.localStorage.setItem(AUTH_TOKEN_KEY, result.access_token);
       const destination = (location.state as { from?: string } | null)?.from || '/dashboard';
       navigate(destination, { replace: true });
@@ -79,6 +97,24 @@ export const AuthPage: React.FC = () => {
               <p className="mt-2 text-sm text-text-secondary">{isRegister ? 'Create an account to start tracking your progress.' : 'Sign in to continue your learning journey.'}</p>
 
               <form className="mt-8 space-y-5" onSubmit={onSubmit}>
+                {isRegister && (
+                  <>
+                    <label className="block text-sm font-semibold text-text-primary" htmlFor="full-name">Full name
+                      <span className="relative mt-2 block"><UserRound className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input id="full-name" className={inputClass} type="text" autoComplete="name" placeholder="Your full name" value={fullName} onChange={(e) => setFullName(e.target.value)} required minLength={2} maxLength={200} /></span>
+                    </label>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <label className="block text-sm font-semibold text-text-primary" htmlFor="college">College or university <span className="font-normal text-text-secondary">(optional)</span>
+                        <input id="college" className="mt-2 w-full rounded-xl border border-border-default px-3 py-3 text-sm outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10" type="text" autoComplete="organization" placeholder="University name" value={college} onChange={(e) => setCollege(e.target.value)} maxLength={200} />
+                      </label>
+                      <label className="block text-sm font-semibold text-text-primary" htmlFor="course">Course or degree <span className="font-normal text-text-secondary">(optional)</span>
+                        <input id="course" className="mt-2 w-full rounded-xl border border-border-default px-3 py-3 text-sm outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10" type="text" autoComplete="off" placeholder="B.Tech / BSc /..." value={course} onChange={(e) => setCourse(e.target.value)} maxLength={200} />
+                      </label>
+                    </div>
+                    <label className="block text-sm font-semibold text-text-primary" htmlFor="year">Year of study <span className="font-normal text-text-secondary">(optional)</span>
+                      <input id="year" className="mt-2 w-full rounded-xl border border-border-default px-3 py-3 text-sm outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10" type="text" placeholder="Example: 2nd Year" value={yearOfStudy} onChange={(e) => setYearOfStudy(e.target.value)} maxLength={50} />
+                    </label>
+                  </>
+                )}
                 <label className="block text-sm font-semibold text-text-primary" htmlFor="email">Email address
                   <span className="relative mt-2 block"><Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input id="email" className={inputClass} type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required /></span>
                 </label>

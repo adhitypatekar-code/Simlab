@@ -1,7 +1,7 @@
 import React, { FormEvent, useEffect, useState } from 'react';
 import { BookOpenCheck, Globe2, Save, Sparkles } from 'lucide-react';
 import { Card, SectionHeading } from '@/components/ui';
-import { DEFAULT_USER_SETTINGS, getUserSettings, saveUserSettings, UserSettings } from '@/services/api';
+import { AUTH_TOKEN_KEY, AuthUser, DEFAULT_USER_SETTINGS, getCurrentUser, getUserSettings, saveUserSettings, updateCurrentUser, UserSettings } from '@/services/api';
 import { useToast } from '@/components/ui';
 import { useMotionPreference } from '@/features/settings/MotionPreferenceContext';
 
@@ -19,6 +19,8 @@ export const SettingsPage: React.FC = () => {
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_USER_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [profile, setProfile] = useState<AuthUser | null>(null);
+  const [savingProfile, setSavingProfile] = useState(false);
   const { showToast } = useToast();
   const { setReducedMotion } = useMotionPreference();
 
@@ -31,6 +33,19 @@ export const SettingsPage: React.FC = () => {
     }).catch((error) => {
       if (active) showToast(error instanceof Error ? error.message : 'Could not load your settings.', 'error');
     }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [showToast]);
+
+  useEffect(() => {
+    let active = true;
+    const token = window.localStorage.getItem(AUTH_TOKEN_KEY);
+    if (token) {
+      getCurrentUser(token).then((user) => {
+        if (active) setProfile(user);
+      }).catch((error) => {
+        if (active) showToast(error instanceof Error ? error.message : 'Could not load your profile.', 'error');
+      });
+    }
     return () => { active = false; };
   }, [showToast]);
 
@@ -53,11 +68,58 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
+  const handleSaveProfile = async () => {
+    if (!profile?.full_name?.trim() || profile.full_name.trim().length < 2) {
+      showToast('Full name must contain at least 2 characters.', 'error');
+      return;
+    }
+    setSavingProfile(true);
+    try {
+      const saved = await updateCurrentUser({
+        full_name: profile.full_name.trim(),
+        college: profile.college?.trim() || null,
+        course: profile.course?.trim() || null,
+        year_of_study: profile.year_of_study?.trim() || null,
+      });
+      setProfile(saved);
+      showToast('Your profile has been saved.', 'success');
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Could not save your profile.', 'error');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <SectionHeading badge="Personalize SimuLab" title="Settings" subtitle="Set your learning preferences and accessibility options." />
       {loading ? <Card><p className="py-8 text-center text-sm text-text-secondary">Loading your preferences…</p></Card> : (
         <form onSubmit={handleSave} className="space-y-5">
+          {profile && (
+            <Card>
+              <div className="mb-6">
+                <h2 className="font-bold text-text-primary">Profile information</h2>
+                <p className="mt-1 text-sm text-text-secondary">Update the name and academic details shown across SimuLab.</p>
+              </div>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <label className="text-sm font-semibold text-text-primary">Full name
+                  <input value={profile.full_name || ''} onChange={(event) => setProfile((current) => current ? { ...current, full_name: event.target.value } : current)} minLength={2} maxLength={200} className="mt-2 block w-full rounded-xl border border-border-default px-3 py-3 font-normal outline-none focus:border-brand-primary" />
+                </label>
+                <label className="text-sm font-semibold text-text-primary">College or university
+                  <input value={profile.college || ''} onChange={(event) => setProfile((current) => current ? { ...current, college: event.target.value } : current)} maxLength={200} className="mt-2 block w-full rounded-xl border border-border-default px-3 py-3 font-normal outline-none focus:border-brand-primary" />
+                </label>
+                <label className="text-sm font-semibold text-text-primary">Course or degree
+                  <input value={profile.course || ''} onChange={(event) => setProfile((current) => current ? { ...current, course: event.target.value } : current)} maxLength={200} className="mt-2 block w-full rounded-xl border border-border-default px-3 py-3 font-normal outline-none focus:border-brand-primary" />
+                </label>
+                <label className="text-sm font-semibold text-text-primary">Year of study
+                  <input value={profile.year_of_study || ''} onChange={(event) => setProfile((current) => current ? { ...current, year_of_study: event.target.value } : current)} maxLength={50} className="mt-2 block w-full rounded-xl border border-border-default px-3 py-3 font-normal outline-none focus:border-brand-primary" />
+                </label>
+              </div>
+              <button type="button" onClick={handleSaveProfile} disabled={savingProfile} className="mt-5 inline-flex items-center gap-2 rounded-xl border border-brand-primary/30 bg-highlight px-4 py-2 text-sm font-semibold text-brand-primary disabled:opacity-60">
+                {savingProfile ? 'Saving profile…' : 'Save profile'}
+              </button>
+            </Card>
+          )}
           <Card>
             <div className="mb-6 flex items-start gap-3">
               <div className="rounded-xl bg-highlight p-2.5 text-brand-primary"><Globe2 className="h-5 w-5" /></div>

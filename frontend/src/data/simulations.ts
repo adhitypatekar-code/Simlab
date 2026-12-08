@@ -250,7 +250,7 @@ export const SIMULATIONS: Simulation[] = [
     subjectName: 'Data Structures & Algorithms',
     difficulty: 'Intermediate',
     estimatedTime: '25 mins',
-    status: 'coming-soon',
+    status: 'available',
     category: 'Sorting Algorithms',
     visualizationType: 'tree',
     description:
@@ -269,7 +269,7 @@ export const SIMULATIONS: Simulation[] = [
     subjectName: 'Operating Systems',
     difficulty: 'Intermediate',
     estimatedTime: '25 mins',
-    status: 'coming-soon',
+    status: 'available',
     category: 'CPU Scheduling',
     visualizationType: 'timeline',
     description:
@@ -288,7 +288,7 @@ export const SIMULATIONS: Simulation[] = [
     subjectName: 'Object-Oriented Programming',
     difficulty: 'Advanced',
     estimatedTime: '20 mins',
-    status: 'coming-soon',
+    status: 'available',
     category: 'Polymorphism & Dynamic Dispatch',
     visualizationType: 'memory',
     description:
@@ -307,7 +307,7 @@ export const SIMULATIONS: Simulation[] = [
     subjectName: 'Computer Networks',
     difficulty: 'Intermediate',
     estimatedTime: '18 mins',
-    status: 'coming-soon',
+    status: 'available',
     category: 'TCP Handshake & Teardown',
     visualizationType: 'network',
     description:

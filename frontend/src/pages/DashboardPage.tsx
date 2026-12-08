@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Play, Sparkles, ArrowRight, Compass, BookOpen, BarChart3 } from 'lucide-react';
 import { SUBJECTS } from '@/data/subjects';
@@ -9,8 +9,15 @@ import { RecentActivityCard } from '@/components/dashboard/RecentActivityCard';
 import { SubjectCard } from '@/components/subjects/SubjectCard';
 import { SimulationCard } from '@/components/simulations/SimulationCard';
 import { SectionHeading, Button } from '@/components/ui';
+import { AUTH_TOKEN_KEY, AuthUser, getCurrentUser } from '@/services/api';
 
 export const DashboardPage: React.FC = () => {
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  useEffect(() => {
+    const token = window.localStorage.getItem(AUTH_TOKEN_KEY);
+    if (token) getCurrentUser(token).then(setCurrentUser).catch(() => {});
+  }, []);
+  const welcomeName = currentUser?.full_name?.trim() || 'Learner';
   // Recommended simulations: selection from available simulations
   const recommendedSimulations = SIMULATIONS.filter(
     (s) => s.id === 'bubble-sort' || s.id === 'binary-search' || s.id === 'fcfs-scheduling',
@@ -27,7 +34,7 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           <h1 className="text-2xl sm:text-4xl font-extrabold text-text-primary tracking-tight mb-3">
-            Welcome back, Learner!
+            Welcome back, {welcomeName}!
           </h1>
 
           <p className="text-sm sm:text-base text-text-secondary leading-relaxed mb-6">

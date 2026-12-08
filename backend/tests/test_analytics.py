@@ -36,12 +36,12 @@ def run_analytics_tests():
 
         # 1. Test Summary Initial State
         summary = get_analytics_summary(db)
-        assert summary.total_topics == 6, f"Expected 6 topics, got {summary.total_topics}"
-        assert summary.topics_not_started == 6
+        assert summary.total_topics == 10, f"Expected 10 topics, got {summary.total_topics}"
+        assert summary.topics_not_started == 10
         assert summary.topics_completed == 0
         assert summary.total_quizzes_attempted == 0
         assert summary.total_learning_time_seconds == 0
-        assert len(summary.topic_analytics) == 6
+        assert len(summary.topic_analytics) == 10
         assert len(summary.daily_activity_trends) == 7
         assert len(summary.recommendations) > 0
         print("  ✓ Analytics summary returns valid initial state")

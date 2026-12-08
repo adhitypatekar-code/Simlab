@@ -8,3 +8,4 @@ export * from './BinarySearchInputBar';
 export * from './StackInputBar';
 export * from './QueueInputBar';
 export * from './FCFSInputBar';
+export * from './AdvancedInputBars';

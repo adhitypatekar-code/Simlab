@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Menu, Bell, Activity, LogOut } from 'lucide-react';
-import { AUTH_TOKEN_KEY, checkBackendHealth } from '@/services/api';
+import { AUTH_TOKEN_KEY, AuthUser, checkBackendHealth, getCurrentUser } from '@/services/api';
 import { HealthResponse } from '@/types';
-import { SearchInput, Breadcrumb, BreadcrumbItem } from '@/components/ui';
+import { SearchInput, Breadcrumb, BreadcrumbItem, useToast } from '@/components/ui';
 
 export interface TopNavProps {
   onOpenMobileMenu: () => void;
@@ -15,7 +15,9 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenMobileMenu, breadcrumbs })
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [backendHealth, setBackendHealth] = useState<HealthResponse | null>(null);
   const [backendStatus, setBackendStatus] = useState<'checking' | 'connected' | 'waking' | 'disconnected'>('checking');
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const navigate = useNavigate();
+  const { showToast } = useToast();
 
   useEffect(() => {
     let isMounted = true;
@@ -52,6 +54,19 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenMobileMenu, breadcrumbs })
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    const token = window.localStorage.getItem(AUTH_TOKEN_KEY);
+    if (token) {
+      getCurrentUser(token).then((user) => {
+        if (active) setCurrentUser(user);
+      }).catch((error) => {
+        if (active) showToast(error instanceof Error ? error.message : 'Could not load your profile.', 'error');
+      });
+    }
+    return () => { active = false; };
+  }, [showToast]);
+
   const handleSearchSubmit = (value: string) => {
     setSearchQuery(value);
     if (value.trim()) {
@@ -64,6 +79,14 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenMobileMenu, breadcrumbs })
     window.localStorage.removeItem(AUTH_TOKEN_KEY);
     navigate('/login', { replace: true });
   };
+
+  const displayName = currentUser?.full_name?.trim() || 'Student';
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('') || 'ST';
 
   return (
     <header className="sticky top-0 z-20 bg-bg-primary/95 backdrop-blur-md border-b border-border-default px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
@@ -183,13 +206,13 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenMobileMenu, breadcrumbs })
         {/* Student Avatar / Profile Placeholder */}
         <div className="flex items-center gap-2 pl-2 border-l border-border-default">
           <div className="w-8 h-8 rounded-full bg-brand-primary/10 border border-brand-primary/20 text-brand-primary flex items-center justify-center font-bold text-xs select-none">
-            SL
+            {initials}
           </div>
           <div className="hidden xl:flex flex-col text-left">
             <span className="text-xs font-semibold text-text-primary leading-tight">
-              Student User
+              {displayName}
             </span>
-            <span className="text-[10px] text-text-secondary">CS Undergraduate</span>
+            <span className="text-[10px] text-text-secondary">{currentUser?.course || currentUser?.year_of_study || 'CS Learner'}</span>
           </div>
         </div>
         <button type="button" onClick={handleSignOut} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold text-text-secondary hover:bg-bg-secondary hover:text-text-primary" aria-label="Sign out">

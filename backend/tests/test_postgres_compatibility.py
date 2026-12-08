@@ -67,7 +67,16 @@ def test_migration_snapshot_integrity():
     assert "quiz_attempts" in data
     assert "learning_activities" in data
     assert "learning_sessions" in data
-    assert len(data["topic_progress"]) == 6, f"Expected 6 topics, got {len(data['topic_progress'])}"
+    expected_new_topic_ids = {
+        "merge-sort",
+        "round-robin-scheduling",
+        "vtable-dispatch",
+        "tcp-handshake-sim",
+    }
+    topic_ids = {row["topic_id"] for row in data["topic_progress"]}
+    assert expected_new_topic_ids.issubset(topic_ids), (
+        f"Missing new learning topics: {expected_new_topic_ids - topic_ids}"
+    )
 
     backup_path = save_backup_file(data)
     assert os.path.exists(backup_path), f"Backup file not created at {backup_path}"

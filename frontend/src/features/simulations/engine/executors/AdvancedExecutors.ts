@@ -1,0 +1,57 @@
+import { SimulationExecutor } from '../types/simulation';
+import { SimulationStep } from '../types/step';
+
+export interface MergeInput { array: number[] }
+export interface MergeState { type: 'merge'; array: number[]; active: number[]; left: number[]; right: number[]; comparing: number[]; merged: number[]; phase: string }
+export interface MergeMetrics { comparisons: number; writes: number; depth: number }
+export class MergeSortExecutor implements SimulationExecutor<MergeInput, MergeState, MergeMetrics> {
+  readonly simulationId = 'merge-sort';
+  validateInput(input: MergeInput) { return input?.array && input.array.length <= 12 && input.array.every(Number.isFinite) ? { isValid: true } : { isValid: false, error: 'Enter up to 12 finite numbers.' }; }
+  execute(input: MergeInput): SimulationStep<MergeState, MergeMetrics>[] {
+    const a = [...input.array], steps: SimulationStep<MergeState, MergeMetrics>[] = []; let comparisons = 0, writes = 0, depth = 0;
+    const record = (operation: string, explanation: string, state: Partial<MergeState>, line: number) => steps.push({ stepNumber: steps.length, state: { type: 'merge', array: [...a], active: [], left: [], right: [], comparing: [], merged: [], phase: '', ...state }, operation, explanation, pseudocodeLine: line, metrics: { comparisons, writes, depth }, status: 'running' });
+    record('INITIALIZE', `Start with [${a.join(', ')}]. Each split creates smaller subarrays; merges compare their front elements.`, { active: a.map((_, i) => i), phase: 'unsorted input' }, 1);
+    if (a.length === 0) {
+      steps.push({ ...steps[steps.length - 1], stepNumber: steps.length, operation: 'SORT COMPLETE', explanation: 'The input array is empty, so there are no elements to sort.', state: { type: 'merge', array: [], active: [], left: [], right: [], comparing: [], merged: [], phase: 'complete' }, metrics: { comparisons, writes, depth }, status: 'completed' });
+      return steps;
+    }
+    const sort = (lo: number, hi: number, d: number): number[] => {
+      depth = Math.max(depth, d);
+      if (lo === hi) { record('BASE CASE', `[${a[lo]}] has one element, so it is already sorted.`, { active: [lo], phase: 'single element' }, 3); return [a[lo]]; }
+      const mid = Math.floor((lo + hi) / 2); record('DIVIDE', `Split indices ${lo}–${hi} into [${a.slice(lo, mid + 1).join(', ')}] and [${a.slice(mid + 1, hi + 1).join(', ')}].`, { active: Array.from({ length: hi-lo+1 }, (_, k) => lo+k), left: [...a.slice(lo, mid + 1)], right: [...a.slice(mid + 1, hi + 1)], phase: 'divide' }, 2);
+      const left = sort(lo, mid, d+1), right = sort(mid+1, hi, d+1); let i=0,j=0; const out:number[]=[];
+      while(i<left.length && j<right.length) { comparisons++; const leftIndex=lo+i, rightIndex=mid+1+j; const leftValue=left[i], rightValue=right[j]; const takeLeft=leftValue<=rightValue; const val=takeLeft?left[i++]:right[j++]; out.push(val); writes++; record('COMPARE & MERGE', `Compare ${leftValue} and ${rightValue}; place ${val} next.`, { active: Array.from({length:hi-lo+1},(_,k)=>lo+k), left, right, comparing: [leftIndex, rightIndex], merged: [...out], phase: `merging ${lo}–${hi}` }, 5); }
+      while(i<left.length || j<right.length) { const val=i<left.length?left[i++]:right[j++]; out.push(val); writes++; record('APPEND REMAINDER', `No more values to compare on one side; append ${val}.`, { active: Array.from({length:hi-lo+1},(_,k)=>lo+k), left, right, merged: [...out], phase: `merging ${lo}–${hi}` }, 7); }
+      for(let k=0;k<out.length;k++) a[lo+k]=out[k]; record('MERGE COMPLETE', `Merged subarrays into [${out.join(', ')}].`, { active: Array.from({length:hi-lo+1},(_,k)=>lo+k), merged: [...out], phase: 'sorted subarray' }, 8); return out;
+    };
+    sort(0,a.length-1,1); steps.push({...steps[steps.length-1], stepNumber: steps.length, operation:'SORT COMPLETE', explanation:`The complete array is sorted: [${a.join(', ')}]. Merge sort used ${comparisons} comparisons and O(n) auxiliary space.`, state:{...steps[steps.length-1].state,array:[...a],active:a.map((_,i)=>i),phase:'complete'},metrics:{comparisons,writes,depth},status:'completed'}); return steps;
+  }
+}
+
+export interface RRProcess { id:string; arrivalTime:number; burstTime:number }
+export interface RRInput { processes:RRProcess[]; quantum:number }
+export interface RRState { type:'round-robin'; processes:(RRProcess & { remaining:number; completion?:number; state:'new'|'ready'|'running'|'completed'})[]; time:number; queue:string[]; running?:string; gantt:{id:string;start:number;end:number}[]; quantum:number }
+export interface RRMetrics { time:number; completed:number; averageWaiting:number; averageTurnaround:number }
+export class RoundRobinExecutor implements SimulationExecutor<RRInput,RRState,RRMetrics> {
+ readonly simulationId='round-robin-scheduling';
+ validateInput(i:RRInput){return i?.processes?.length>0&&i.processes.length<=8&&Number.isInteger(i.quantum)&&i.quantum>0&&i.processes.every(p=>p.id&&Number.isInteger(p.arrivalTime)&&p.arrivalTime>=0&&Number.isInteger(p.burstTime)&&p.burstTime>0)&&new Set(i.processes.map(p=>p.id)).size===i.processes.length?{isValid:true}:{isValid:false,error:'Use 1–8 uniquely named processes, non-negative integer arrivals, positive integer bursts, and a positive integer quantum.'};}
+ execute(i:RRInput):SimulationStep<RRState,RRMetrics>[] { const ps:RRState['processes']=i.processes.map(p=>({...p,remaining:p.burstTime,state:'new' as const})); let time=0, queue:string[]=[], next=0; const gantt:RRState['gantt']=[], steps:SimulationStep<RRState,RRMetrics>[]=[];
+ const snapshot=():RRState=>({type:'round-robin',processes:ps.map(p=>({...p})),time,queue:[...queue],running:ps.find(p=>p.state==='running')?.id,gantt:gantt.map(g=>({...g})),quantum:i.quantum});
+ const addArrivals=()=>{while(next<ps.length&&ps[next].arrivalTime<=time){ps[next].state='ready';queue.push(ps[next++].id);}};
+ const rec=(op:string,ex:string,status:'running'|'completed'='running')=>{const done=ps.filter(p=>p.state==='completed'); const wt=done.reduce((s,p)=>s+(p.completion!-p.arrivalTime-p.burstTime),0), tat=done.reduce((s,p)=>s+p.completion!-p.arrivalTime,0);steps.push({stepNumber:steps.length,state:snapshot(),operation:op,explanation:ex,pseudocodeLine:op==='DISPATCH'?4:op==='RUN SLICE'?5:6,metrics:{time,completed:done.length,averageWaiting:done.length?+(wt/done.length).toFixed(2):0,averageTurnaround:done.length?+(tat/done.length).toFixed(2):0},status});};
+ ps.sort((a,b)=>a.arrivalTime-b.arrivalTime); rec('INITIALIZE',`Round Robin starts with quantum ${i.quantum}. Processes enter the queue at their arrival time.`); let guard=0;
+ while(ps.some(p=>p.state!=='completed')&&guard++<1000){addArrivals(); if(!queue.length){if(next<ps.length){const previous=time;time=ps[next].arrivalTime;gantt.push({id:'IDLE',start:previous,end:time});rec('CPU IDLE',`No process is ready. The CPU is idle from t=${previous} to t=${time}.`);continue;}break;}
+ const id=queue.shift()!, p=ps.find(x=>x.id===id)!; p.state='running'; const start=time; rec('DISPATCH',`${id} leaves the head of the ready queue and gets the CPU at t=${time}.`); const duration=Math.min(i.quantum,p.remaining); time+=duration;p.remaining-=duration;gantt.push({id,start,end:time}); addArrivals();
+ if(p.remaining===0){p.state='completed';p.completion=time;rec('PROCESS COMPLETE',`${id} used ${duration} time units and completed at t=${time}.`);}else{p.state='ready';queue.push(id);rec('QUANTUM EXPIRED',`${id} used its ${duration}-unit slice with ${p.remaining} remaining; it returns to the queue tail.`);}
+ }
+ const done=ps.filter(p=>p.state==='completed'), wt=done.reduce((s,p)=>s+(p.completion!-p.arrivalTime-p.burstTime),0),tat=done.reduce((s,p)=>s+p.completion!-p.arrivalTime,0); steps.push({stepNumber:steps.length,state:snapshot(),operation:'ALL COMPLETED',explanation:'Every process has completed its CPU burst.',metrics:{time,completed:done.length,averageWaiting:+(wt/done.length).toFixed(2),averageTurnaround:+(tat/done.length).toFixed(2)},status:'completed'});return steps;
+ }
+}
+
+export interface VTableInput { object:'Animal'|'Dog'|'Cat'; virtual:boolean }
+export interface VTableState { type:'vtable'; object:'Animal'|'Dog'|'Cat'; virtual:boolean; stage:number; selected:string }
+export class VTableExecutor implements SimulationExecutor<VTableInput,VTableState> { readonly simulationId='vtable-dispatch'; execute(i:VTableInput){const method=i.object==='Dog'?'Dog::speak() → "Woof!"':i.object==='Cat'?'Cat::speak() → "Meow!"':'Animal::speak() → "Animal sound"', chosen=i.virtual?method:'Animal::speak() → "Animal sound"'; const stages=['A base-class Animal* is prepared; its compile-time type is Animal*.','The pointer now refers to a '+i.object+' object. The object conceptually carries a '+i.object+' vptr.','The dispatch mode is '+(i.virtual?'virtual: the vptr identifies the runtime object vtable.':'non-virtual: the call is bound to Animal::speak() at compile time.') ,'The call resolves '+(i.virtual?'at runtime':'through static binding')+' to '+chosen,'Call complete. Vtables and vptrs are common implementation techniques, not a layout required by the C++ standard.']; return stages.map((explanation,n)=>({stepNumber:n,state:{type:'vtable' as const,object:i.object,virtual:i.virtual,stage:n,selected:n>=3?chosen:''},operation:['DECLARE BASE POINTER','BIND OBJECT','FOLLOW VPTR','SELECT FUNCTION','DISPATCH COMPLETE'][n],explanation,pseudocodeLine:n+1,status:n===4?'completed' as const:'running' as const}));} }
+
+export interface TCPInput { clientISN:number; serverISN:number }
+export interface TCPState { type:'tcp-handshake'; clientISN:number; serverISN:number; stage:number; clientState:string; serverState:string; packets:{label:string;from:string;seq:number;ack:number|null;flags:string}[] }
+export class TCPHandshakeExecutor implements SimulationExecutor<TCPInput,TCPState> { readonly simulationId='tcp-handshake-sim'; validateInput(i:TCPInput){return Number.isInteger(i?.clientISN)&&i.clientISN>=0&&Number.isInteger(i?.serverISN)&&i.serverISN>=0?{isValid:true}:{isValid:false,error:'Initial sequence numbers must be non-negative integers.'};} execute(i:TCPInput){const history:TCPState['packets']=[]; const frames=[['SYN','Client',i.clientISN,null,'SYN','SYN-SENT','LISTEN','Client sends SYN with its initial sequence number.'],['SYN received','Server',i.clientISN,null,'SYN','SYN-SENT','SYN-RECEIVED','Server receives the SYN and records the client sequence number.'],['SYN-ACK','Server',i.serverISN,i.clientISN+1,'SYN, ACK','SYN-SENT','SYN-RECEIVED','Server acknowledges client ISN + 1 and sends its own SYN.'],['SYN-ACK received','Client',i.serverISN,i.clientISN+1,'SYN, ACK','SYN-SENT','SYN-RECEIVED','Client receives the server SYN-ACK and can acknowledge server ISN + 1.'],['ACK','Client',i.clientISN+1,i.serverISN+1,'ACK','ESTABLISHED','SYN-RECEIVED','Client sends the final ACK. Client enters ESTABLISHED.'],['ACK received','Server',i.clientISN+1,i.serverISN+1,'ACK','ESTABLISHED','ESTABLISHED','Server receives the ACK; both endpoints are ESTABLISHED.'] ] as const; return frames.map((f,n)=>{if(n===0||n===2||n===4)history.push({label:f[0],from:f[1],seq:f[2],ack:f[3],flags:f[4]});return {stepNumber:n,state:{type:'tcp-handshake' as const,clientISN:i.clientISN,serverISN:i.serverISN,stage:n,clientState:f[5],serverState:f[6],packets:history.map(p=>({...p}))},operation:f[0],explanation:f[7],pseudocodeLine:n+1,status:n===5?'completed' as const:'running' as const};});} }

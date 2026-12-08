@@ -21,6 +21,10 @@ import {
   TimelineRenderer,
   MemoryRenderer,
   NetworkRenderer,
+  MergeSortRenderer,
+  RoundRobinRenderer,
+  VTableRenderer,
+  TCPHandshakeRenderer,
 } from '@/features/simulations/renderers';
 import {
   PlaybackControls,
@@ -33,6 +37,10 @@ import {
   StackInputBar,
   QueueInputBar,
   FCFSInputBar,
+  MergeSortInputBar,
+  RoundRobinInputBar,
+  VTableInputBar,
+  TCPInputBar,
 } from '@/features/simulations/components';
 import { Badge } from '@/components/ui';
 
@@ -67,6 +75,7 @@ const ActiveEngineWorkspace: React.FC<ActiveEngineWorkspaceProps> = ({ definitio
   if (!definition) return null;
 
   const [activeTab, setActiveTab] = useState<'pseudocode' | 'metrics' | 'objectives'>('pseudocode');
+  const [activeInput, setActiveInput] = useState<any>(definition.defaultInput);
   const { logActivity } = useLearningAnalytics();
 
   const {
@@ -87,6 +96,16 @@ const ActiveEngineWorkspace: React.FC<ActiveEngineWorkspaceProps> = ({ definitio
     setSpeed,
     updateInput,
   } = useSimulation(definition);
+
+  useEffect(() => {
+    setActiveInput(definition.defaultInput);
+  }, [definition]);
+
+  const applyInput = (newInput: any): boolean => {
+    const applied = updateInput(newInput);
+    if (applied) setActiveInput(newInput);
+    return applied;
+  };
 
   useEffect(() => {
     if (isCompleted && definition) {
@@ -112,6 +131,14 @@ const ActiveEngineWorkspace: React.FC<ActiveEngineWorkspaceProps> = ({ definitio
         return <QueueRenderer state={currentStep.state as any} />;
       case 'fcfs-scheduling':
         return <FCFSRenderer state={currentStep.state as any} />;
+      case 'merge-sort':
+        return <MergeSortRenderer state={currentStep.state as any} />;
+      case 'round-robin-scheduling':
+        return <RoundRobinRenderer state={currentStep.state as any} />;
+      case 'vtable-dispatch':
+        return <VTableRenderer state={currentStep.state as any} />;
+      case 'tcp-handshake-sim':
+        return <TCPHandshakeRenderer state={currentStep.state as any} />;
       default:
         return <ArrayRenderer state={currentStep.state as any} />;
     }
@@ -123,43 +150,51 @@ const ActiveEngineWorkspace: React.FC<ActiveEngineWorkspaceProps> = ({ definitio
       case 'selection-sort':
         return (
           <CustomInputBar
-            currentInput={(definition.defaultInput as number[]) || [5, 3, 8, 1, 2]}
-            onApplyInput={(newArr) => updateInput(newArr)}
+            currentInput={(activeInput as number[]) || [5, 3, 8, 1, 2]}
+            onApplyInput={(newArr) => applyInput(newArr)}
             errorMessage={error}
           />
         );
       case 'binary-search':
         return (
           <BinarySearchInputBar
-            currentInput={(definition.defaultInput as any) || { array: [2, 5, 8, 12, 16, 23, 38], target: 23 }}
-            onApplyInput={(newInput) => updateInput(newInput)}
+            currentInput={(activeInput as any) || { array: [2, 5, 8, 12, 16, 23, 38], target: 23 }}
+            onApplyInput={(newInput) => applyInput(newInput)}
             errorMessage={error}
           />
         );
       case 'stack-operations':
         return (
           <StackInputBar
-            currentInput={(definition.defaultInput as any) || { capacity: 6, operations: [] }}
-            onApplyInput={(newInput) => updateInput(newInput)}
+            currentInput={(activeInput as any) || { capacity: 6, operations: [] }}
+            onApplyInput={(newInput) => applyInput(newInput)}
             errorMessage={error}
           />
         );
       case 'queue-operations':
         return (
           <QueueInputBar
-            currentInput={(definition.defaultInput as any) || { capacity: 6, operations: [] }}
-            onApplyInput={(newInput) => updateInput(newInput)}
+            currentInput={(activeInput as any) || { capacity: 6, operations: [] }}
+            onApplyInput={(newInput) => applyInput(newInput)}
             errorMessage={error}
           />
         );
       case 'fcfs-scheduling':
         return (
           <FCFSInputBar
-            currentInput={(definition.defaultInput as any) || { processes: [] }}
-            onApplyInput={(newInput) => updateInput(newInput)}
+            currentInput={(activeInput as any) || { processes: [] }}
+            onApplyInput={(newInput) => applyInput(newInput)}
             errorMessage={error}
           />
         );
+      case 'merge-sort':
+        return <MergeSortInputBar currentInput={activeInput as any} onApplyInput={(newInput)=>applyInput(newInput)} errorMessage={error}/>;
+      case 'round-robin-scheduling':
+        return <RoundRobinInputBar currentInput={activeInput as any} onApplyInput={(newInput)=>applyInput(newInput)} errorMessage={error}/>;
+      case 'vtable-dispatch':
+        return <VTableInputBar currentInput={activeInput as any} onApplyInput={(newInput)=>applyInput(newInput)} />;
+      case 'tcp-handshake-sim':
+        return <TCPInputBar currentInput={activeInput as any} onApplyInput={(newInput)=>applyInput(newInput)} errorMessage={error}/>;
       default:
         return null;
     }

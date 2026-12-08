@@ -76,7 +76,7 @@ export const LearningDashboardPage: React.FC = () => {
         <ProgressOverview topics={topics} overallStats={overallStats} />
       </section>
 
-      {/* Six Learning Topic Cards Grid */}
+      {/* Learning Topic Cards Grid */}
       <section className="space-y-4 pt-4">
         <div className="flex items-center justify-between">
           <div>
@@ -88,7 +88,7 @@ export const LearningDashboardPage: React.FC = () => {
             </p>
           </div>
           <span className="text-xs font-mono text-text-secondary font-semibold">
-            6 Modules Available
+            {contentList.length} Modules Available
           </span>
         </div>
 

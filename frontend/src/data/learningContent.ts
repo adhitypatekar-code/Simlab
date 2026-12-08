@@ -1127,5 +1127,271 @@ end procedure`,
       },
     ],
   },
+  'merge-sort': {
+    id: 'merge-sort',
+    slug: 'merge-sort',
+    title: 'Merge Sort Algorithm',
+    subjectId: 'dsa',
+    subjectName: 'Data Structures & Algorithms',
+    category: 'Divide and Conquer',
+    estimatedReadTime: '10 min read',
+    introduction: {
+      definition: 'Merge Sort is a stable divide-and-conquer sorting algorithm that recursively splits an array, sorts its halves, and merges them into a sorted sequence.',
+      importance: 'It demonstrates recursive problem decomposition and guarantees predictable O(n log n) performance.',
+      problemSolved: 'Sorts an array while preserving the relative order of equal elements.',
+      whereUsed: 'External sorting, sorting linked structures, database systems, and language runtime library implementations.',
+    },
+    coreConcepts: {
+      summary: 'A merge sort run repeatedly divides the input and merges two sorted subarrays.',
+      bulletPoints: ['Divide: split the current range at its midpoint.', 'Conquer: recursively sort the left and right ranges.', 'Base case: a range with one element is already sorted.', 'Merge: compare front elements and append the smaller value.', 'Stable: equal values retain their left-to-right original order.'],
+    },
+    workingPrinciple: {
+      overview: 'Recursion creates increasingly small subarrays. Each merge combines sorted subarrays by repeatedly comparing their first unplaced elements.',
+      steps: [
+        { stepNumber: 1, title: 'Divide', description: 'If the range contains more than one element, calculate its midpoint and split it.' },
+        { stepNumber: 2, title: 'Sort both halves', description: 'Recursively apply merge sort to the left and right ranges.' },
+        { stepNumber: 3, title: 'Compare fronts', description: 'Compare the next elements of both sorted halves.' },
+        { stepNumber: 4, title: 'Merge', description: 'Append the smaller element and advance that half.' },
+        { stepNumber: 5, title: 'Append remainder', description: 'Copy any remaining elements, then replace the original range.' },
+      ],
+    },
+    pseudocode: {
+      language: 'pseudocode',
+      code: `mergeSort(A, lo, hi):
+    if lo == hi: return
+    mid = lo + (hi - lo) / 2
+    mergeSort(A, lo, mid)
+    mergeSort(A, mid + 1, hi)
+    merge(A, lo, mid, hi)`,
+      annotations: [
+        { line: 2, comment: 'Base case: one-element subarrays require no sorting.' },
+        { line: 6, comment: 'Merge compares the two sorted halves linearly.' },
+      ],
+    },
+    dryRun: {
+      inputDataset: '[38, 12, 27, 43]',
+      objective: 'Trace recursive splits and sorted merges.',
+      steps: [
+        { step: 1, description: 'Divide [38,12,27,43] into [38,12] and [27,43].', stateRepresentation: '[38,12] | [27,43]', variables: { mid: 1 }, explanation: 'The problem is divided into two smaller subproblems.' },
+        { step: 2, description: 'Divide [38,12] into [38] and [12].', stateRepresentation: '[38] | [12]', variables: { lo: 0, hi: 1 }, explanation: 'Each one-element subarray is a base case.' },
+        { step: 3, description: 'Merge [38] and [12] to produce [12,38].', stateRepresentation: '[12,38]', highlightedIndices: [0, 1], explanation: '12 is smaller than 38, so it is placed first.' },
+        { step: 4, description: 'Merge [12,38] with [27,43].', stateRepresentation: '[12,27,38,43]', explanation: 'The sorted halves are combined in ascending order.' },
+      ],
+      finalOutcome: 'The complete array becomes [12,27,38,43].',
+    },
+    complexity: {
+      timeBest: 'O(n log n)',
+      timeAverage: 'O(n log n)',
+      timeWorst: 'O(n log n)',
+      spaceComplexity: 'O(n) auxiliary',
+      analysis: 'There are log n levels of splitting and O(n) work is performed at each level during merging.',
+    },
+    applications: [
+      { title: 'Database Sorting', domain: 'Storage systems', description: 'Supports large sorted runs that exceed available memory.', example: 'External merge joins.' },
+      { title: 'Stable Library Sort', domain: 'Programming languages', description: 'Provides stable ordering for records sharing the same key.', example: 'Stable sort implementations.' },
+    ],
+    commonMistakes: [
+      { mistake: 'Returning no result from the merge step', whyWrong: 'The sorted halves must be copied back into the original range.', correction: 'Write each merged element into A[lo..hi].' },
+      { mistake: 'Forgetting the base case', whyWrong: 'An infinite recursive split will occur.', correction: 'Stop when lo equals hi.' },
+    ],
+  },
+  'round-robin-scheduling': {
+    id: 'round-robin-scheduling',
+    slug: 'round-robin-scheduling',
+    title: 'Round Robin CPU Scheduling',
+    subjectId: 'os',
+    subjectName: 'Operating Systems',
+    category: 'CPU Scheduling Algorithms',
+    estimatedReadTime: '11 min read',
+    introduction: {
+      definition: 'Round Robin is a preemptive CPU scheduling policy that gives every ready process a fixed time quantum.',
+      importance: 'It provides fairness and bounded waiting among interactive processes.',
+      problemSolved: 'It cycles processes through a ready queue and prevents a process from holding the CPU indefinitely.',
+      whereUsed: 'Interactive operating systems, time-sharing systems, network schedulers, and worker pools.',
+    },
+    coreConcepts: {
+      summary: 'Each process runs for at most one quantum before either completing or returning to the ready queue tail.',
+      bulletPoints: ['Arrival Time is the time a process enters the system.', 'Burst Time is the CPU work still required.', 'The ready queue contains processes waiting for CPU execution.', 'Turnaround Time is CT minus AT.', 'Waiting Time is TAT minus burst time.'],
+    },
+    workingPrinciple: {
+      overview: 'Add arrivals to the queue, dispatch the queue head, run for a quantum or until completion, then complete or requeue.',
+      steps: [
+        { stepNumber: 1, title: 'Add arrivals', description: 'Move processes whose arrival time is at or before current time into the ready queue.' },
+        { stepNumber: 2, title: 'Dispatch', description: 'Remove the first process from the ready queue and execute it.' },
+        { stepNumber: 3, title: 'Apply quantum', description: 'Run for min(remaining burst, quantum) time units.' },
+        { stepNumber: 4, title: 'Complete or requeue', description: 'Remove completed processes; append unfinished processes to the queue tail.' },
+        { stepNumber: 5, title: 'Handle idle time', description: 'If the queue is empty, advance to the next arrival.' },
+      ],
+    },
+    pseudocode: {
+      language: 'pseudocode',
+      code: `while unfinished processes remain:
+    add arrivals to readyQueue
+    if readyQueue is empty:
+        advance time to next arrival
+    p = remove first from readyQueue
+    duration = min(p.remaining, quantum)
+    execute(p, duration)
+    if p.remaining == 0:
+        p.completionTime = currentTime
+    else:
+        append p to readyQueue`,
+      annotations: [{ line: 6, comment: 'Newly arriving processes join the queue before requeuing decisions.' }],
+    },
+    dryRun: {
+      inputDataset: 'P1: AT=0 BT=5, P2: AT=1 BT=4, P3: AT=2 BT=2; quantum=2',
+      objective: 'Trace queue reordering and completion.',
+      steps: [
+        { step: 1, description: 'At t=0, P1 runs 0–2. P1 remaining=3 and returns to the tail.', stateRepresentation: 'P1(0-2), queue P2,P3,P1', variables: { time: 2, P1_remaining: 3 }, explanation: 'P2 and P3 arrive during subsequent cycles.' },
+        { step: 2, description: 'P2 runs 2–4, then remaining=2.', stateRepresentation: 'P2(2-4), queue P3,P1,P2', variables: { time: 4 }, explanation: 'P2 re-enters after the existing processes.' },
+        { step: 3, description: 'P3 runs 4–6 and completes.', stateRepresentation: 'P3(4-6), queue P1,P2', variables: { P3_CT: 6 }, explanation: 'P3 burst is exactly 2, so it finishes at its quantum.' },
+      ],
+      finalOutcome: 'The cycle continues until P1 and P2 complete.',
+    },
+    complexity: {
+      timeBest: 'O(n)',
+      timeAverage: 'O(n × rounds)',
+      timeWorst: 'O(n × bursts/quantum)',
+      spaceComplexity: 'O(n)',
+      analysis: 'The quantum changes context switches and scheduling overhead but process records and queue state require O(n) space.',
+    },
+    applications: [
+      { title: 'Interactive Time Sharing', domain: 'Operating systems', description: 'Gives terminal and desktop tasks repeated CPU opportunities.', example: 'Shell, editor, and browser scheduling.' },
+      { title: 'Fair Worker Dispatch', domain: 'Application systems', description: 'Rotates bounded work slices across jobs.', example: 'Web request worker round robin.' },
+    ],
+    commonMistakes: [
+      { mistake: 'Placing requeued processes before new arrivals', whyWrong: 'A new arrival and a requeued process must follow the actual queue insertion policy consistently.', correction: 'Add arrivals as they occur, then append an unfinished process to the tail.' },
+      { mistake: 'Using the whole quantum after process completion', whyWrong: 'Execution must stop exactly at the burst completion time.', correction: 'Run duration equals min(remaining burst, quantum).' },
+    ],
+  },
+  'vtable-dispatch': {
+    id: 'vtable-dispatch',
+    slug: 'vtable-dispatch',
+    title: 'Virtual Method Table Dispatch',
+    subjectId: 'oop',
+    subjectName: 'Object-Oriented Programming',
+    category: 'Polymorphism',
+    estimatedReadTime: '10 min read',
+    introduction: {
+      definition: 'Virtual dispatch selects an overridden method using the runtime object type rather than only the compile-time pointer or reference type.',
+      importance: 'It enables polymorphism without requiring client code to know every derived type.',
+      problemSolved: 'A base-type pointer can invoke the correct derived implementation at runtime.',
+      whereUsed: 'C++ polymorphic class hierarchies, object frameworks, and runtime dispatch systems.',
+    },
+    coreConcepts: {
+      summary: 'Virtual functions use conceptual vptr and vtable mechanisms in common implementations.',
+      bulletPoints: ['Compile-time type is the declared pointer or reference type.', 'Runtime type is the actual derived object.', 'A virtual function may be overridden by a derived class.', 'A vtable maps virtual slots to function implementations.', 'An object vptr identifies the appropriate vtable conceptually.'],
+    },
+    workingPrinciple: {
+      overview: 'The call expression is resolved through the runtime object’s virtual method table rather than only by the base declaration.',
+      steps: [
+        { stepNumber: 1, title: 'Declare a base pointer', description: 'Compile-time type is Animal*.' },
+        { stepNumber: 2, title: 'Bind a runtime object', description: 'Animal* can reference a Dog or Cat object.' },
+        { stepNumber: 3, title: 'Follow the vptr', description: 'Conceptually locate the runtime class vtable.' },
+        { stepNumber: 4, title: 'Select the entry', description: 'Use the speak slot to locate Dog::speak or Cat::speak.' },
+        { stepNumber: 5, title: 'Call the method', description: 'Execute the selected overridden implementation.' },
+      ],
+    },
+    pseudocode: {
+      language: 'C++',
+      code: `class Animal {
+public:
+    virtual void speak();
+};
+Animal* animal = new Dog();
+animal->speak(); // dispatches Dog::speak`,
+      annotations: [{ line: 5, comment: 'Virtual dispatch uses runtime type; non-virtual calls use static binding.' }],
+    },
+    dryRun: {
+      inputDataset: 'Animal* animal = new Cat(); animal->speak();',
+      objective: 'Follow the runtime dispatch path.',
+      steps: [
+        { step: 1, description: 'Compile-time type is Animal*.', stateRepresentation: 'Animal*', variables: { compileType: 'Animal' }, explanation: 'The declaration does not select a derived function.' },
+        { step: 2, description: 'The pointer references a Cat object.', stateRepresentation: 'Animal* -> Cat object', variables: { runtimeType: 'Cat' }, explanation: 'Runtime type determines the dynamic dispatch target.' },
+        { step: 3, description: 'The Cat vptr identifies the Cat vtable.', stateRepresentation: 'Cat vptr -> Cat vtable', explanation: 'This is a conceptual implementation representation.' },
+        { step: 4, description: 'The speak slot selects Cat::speak().', stateRepresentation: 'Cat vtable[speak] -> Cat::speak()', explanation: 'The correct override is selected.' },
+      ],
+      finalOutcome: 'Cat::speak() executes and prints "Meow!".',
+    },
+    complexity: {
+      timeBest: 'O(1) conceptual lookup',
+      timeAverage: 'O(1) conceptual lookup',
+      timeWorst: 'O(1) conceptual lookup',
+      spaceComplexity: 'O(number of virtual function slots)',
+      analysis: 'Virtual calls perform an indirect lookup; actual machine and compiler representations vary.',
+    },
+    applications: [
+      { title: 'Polymorphic Plugin Systems', domain: 'Object-oriented design', description: 'Call derived implementations through stable base interfaces.', example: 'Rendering engines and strategy objects.' },
+      { title: 'GUI Framework Controls', domain: 'Software engineering', description: 'Base event handlers invoke derived button or menu behavior.', example: 'Polymorphic event dispatch.' },
+    ],
+    commonMistakes: [
+      { mistake: 'Calling a virtual function through a base pointer and assuming static binding', whyWrong: 'The runtime object determines the virtual override.', correction: 'Remember that virtual dispatch uses runtime type.' },
+      { mistake: 'Presenting vptr/vtable layout as a C++ standard guarantee', whyWrong: 'C++ specifies behavior, not compiler memory layout.', correction: 'Describe vptr/vtable as a common implementation technique.' },
+    ],
+  },
+  'tcp-handshake-sim': {
+    id: 'tcp-handshake-sim',
+    slug: 'tcp-handshake-sim',
+    title: 'TCP 3-Way Handshake',
+    subjectId: 'cn',
+    subjectName: 'Computer Networks',
+    category: 'Transport Protocol',
+    estimatedReadTime: '9 min read',
+    introduction: {
+      definition: 'The TCP three-way handshake synchronizes sequence numbers and state before reliable connection data transfer.',
+      importance: 'It establishes a bidirectional connection and validates that both endpoints are ready.',
+      problemSolved: 'It creates the initial sequence-number agreement and state for a TCP connection.',
+      whereUsed: 'TCP sockets used by web traffic, email, remote shells, APIs, and file transfer.',
+    },
+    coreConcepts: {
+      summary: 'The client sends SYN, the server responds SYN-ACK, and the client sends a final ACK.',
+      bulletPoints: ['SYN requests a connection and carries an initial sequence number.', 'ACK acknowledges received sequence data.', 'The server ACK number equals client ISN plus one.', 'The client ACK number equals server ISN plus one.', 'Listening and established states mark the endpoint lifecycle.'],
+    },
+    workingPrinciple: {
+      overview: 'Each side contributes an initial sequence number and acknowledges the peer sequence number.',
+      steps: [
+        { stepNumber: 1, title: 'CLOSED to SYN-SENT', description: 'The client sends SYN with sequence x and enters SYN-SENT.' },
+        { stepNumber: 2, title: 'LISTEN to SYN-RECEIVED', description: 'The server receives SYN and enters SYN-RECEIVED.' },
+        { stepNumber: 3, title: 'Server SYN-ACK', description: 'The server sends seq=y and ack=x+1.' },
+        { stepNumber: 4, title: 'Final ACK', description: 'The client sends seq=x+1 and ack=y+1, entering ESTABLISHED.' },
+        { stepNumber: 5, title: 'Server established', description: 'The server receives the ACK and enters ESTABLISHED.' },
+      ],
+    },
+    pseudocode: {
+      language: 'TCP state transition',
+      code: `Server: LISTEN
+Client -> Server: SYN(seq=x)
+Server -> Client: SYN-ACK(seq=y, ack=x+1)
+Client -> Server: ACK(seq=x+1, ack=y+1)
+Both endpoints: ESTABLISHED`,
+      annotations: [{ line: 3, comment: 'The ACK number acknowledges the SYN octet and equals x+1.' }],
+    },
+    dryRun: {
+      inputDataset: 'Client ISN=1000, Server ISN=5000',
+      objective: 'Verify sequence and acknowledgement values.',
+      steps: [
+        { step: 1, description: 'Client sends SYN with SEQ=1000. Client state becomes SYN-SENT.', stateRepresentation: 'Client SYN 1000 -> Server', variables: { clientState: 'SYN-SENT', seq: 1000 }, explanation: 'The client proposes sequence number 1000.' },
+        { step: 2, description: 'Server enters SYN-RECEIVED and sends SYN-ACK with SEQ=5000, ACK=1001.', stateRepresentation: 'Server SYN-ACK 5000/1001 -> Client', variables: { serverState: 'SYN-RECEIVED', ack: 1001 }, explanation: 'ACK=1001 acknowledges client ISN 1000.' },
+        { step: 3, description: 'Client sends ACK with SEQ=1001, ACK=5001.', stateRepresentation: 'Client ACK 1001/5001 -> Server', variables: { seq: 1001, ack: 5001 }, explanation: 'ACK=5001 acknowledges server ISN 5000.' },
+        { step: 4, description: 'Both endpoints enter ESTABLISHED.', stateRepresentation: 'ESTABLISHED', variables: { clientState: 'ESTABLISHED', serverState: 'ESTABLISHED' }, explanation: 'Bidirectional TCP data transfer can begin.' },
+      ],
+      finalOutcome: 'Both endpoints reach ESTABLISHED.',
+    },
+    complexity: {
+      timeBest: '1.5 RTT',
+      timeAverage: '1.5 RTT plus network delay',
+      timeWorst: 'Retransmission-dependent',
+      spaceComplexity: 'O(1) per connection state',
+      analysis: 'The normal handshake exchanges three packets and requires endpoint state and sequence counters.',
+    },
+    applications: [
+      { title: 'HTTPS Connections', domain: 'Web networking', description: 'A TCP handshake precedes TLS session establishment.', example: 'Browser-to-web-server connections.' },
+      { title: 'SSH and Remote Services', domain: 'Network administration', description: 'Reliable transport begins after a successful handshake.', example: 'SSH login sessions.' },
+    ],
+    commonMistakes: [
+      { mistake: 'Using the ISN again as an ACK number', whyWrong: 'ACK acknowledges the next expected sequence number.', correction: 'Use peer ISN + 1 in the ACK field.' },
+      { mistake: 'Assuming both endpoints become ESTABLISHED after SYN', whyWrong: 'ESTABLISHED requires successful completion of SYN, SYN-ACK, and ACK.', correction: 'Trace each state transition separately.' },
+    ],
+  },
 };
 

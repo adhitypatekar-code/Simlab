@@ -28,10 +28,10 @@ def run_progress_tests():
 
         # 2. Get progress summary
         summary = get_progress(db)
-        assert summary.total_topics == 6, f"Expected 6 topics, got {summary.total_topics}"
-        assert len(summary.topics) == 6, f"Expected 6 topics in list, got {len(summary.topics)}"
+        assert summary.total_topics == 10, f"Expected 10 topics, got {summary.total_topics}"
+        assert len(summary.topics) == 10, f"Expected 10 topics in list, got {len(summary.topics)}"
         assert summary.overall_completion_percentage == 0
-        print("  ✓ get_progress returns all 6 initialized topics")
+        print("  ✓ get_progress returns all 10 initialized topics")
 
         # 3. Open topic
         opened = open_topic("bubble-sort", db)

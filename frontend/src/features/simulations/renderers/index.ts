@@ -8,3 +8,7 @@ export * from './TreeRenderer';
 export * from './TimelineRenderer';
 export * from './MemoryRenderer';
 export * from './NetworkRenderer';
+export * from './MergeSortRenderer';
+export * from './RoundRobinRenderer';
+export * from './VTableRenderer';
+export * from './TCPHandshakeRenderer';

@@ -951,5 +951,125 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     explanation:
       'If processes arrive in order of shortest burst time first, or if all burst times are equal, FCFS dispatch sequence matches SJF perfectly.',
   },
+  {
+    id: 'ms-1', topicId: 'merge-sort', type: 'conceptual', difficulty: 'easy',
+    question: 'What fundamental strategy does Merge Sort use?', options: ['Divide and conquer', 'Greedy interval selection', 'Randomized hashing', 'Linear insertion'],
+    correctAnswerIndex: 0, explanation: 'Merge Sort divides an array recursively, sorts smaller ranges, and merges their results.'
+  },
+  {
+    id: 'ms-2', topicId: 'merge-sort', type: 'complexity', difficulty: 'easy',
+    question: 'What is the worst-case time complexity of Merge Sort?', options: ['O(n)', 'O(n log n)', 'O(n²)', 'O(log n)'],
+    correctAnswerIndex: 1, explanation: 'Merge Sort divides in log n levels and performs O(n) merging work at each level.'
+  },
+  {
+    id: 'ms-3', topicId: 'merge-sort', type: 'output_prediction', difficulty: 'medium',
+    question: 'Which intermediate value is correct when merging [2, 8] and [4, 6]?', options: ['[2, 4, 6, 8]', '[2, 8, 4, 6]', '[2, 4, 8, 6]', '[8, 6, 4, 2]'],
+    correctAnswerIndex: 0, explanation: 'The front elements are compared repeatedly, producing the ascending sequence [2,4,6,8].'
+  },
+  {
+    id: 'ms-4', topicId: 'merge-sort', type: 'dry_run', difficulty: 'medium',
+    question: 'What is the base case of Merge Sort?', options: ['An empty or one-element subarray', 'An array longer than 12 elements', 'A subarray containing duplicates', 'Only an already sorted array'],
+    correctAnswerIndex: 0, explanation: 'A subarray with zero or one element is already sorted and recursion stops.'
+  },
+  {
+    id: 'ms-5', topicId: 'merge-sort', type: 'conceptual', difficulty: 'hard',
+    question: 'Why is Merge Sort stable when equal elements are merged with a left-first rule?', options: ['It never reorders equal values in the original halves', 'It uses random pivoting', 'It swaps all equal values', 'It copies only the first equal value'],
+    correctAnswerIndex: 0, explanation: 'Taking the left equal value first preserves the relative order of equal elements.'
+  },
+  {
+    id: 'ms-6', topicId: 'merge-sort', type: 'complexity', difficulty: 'hard',
+    question: 'What auxiliary space does standard Merge Sort require?', options: ['O(1)', 'O(log n)', 'O(n)', 'O(n²)'],
+    correctAnswerIndex: 2, explanation: 'The merge result and temporary subarray storage require linear auxiliary space.'
+  },
+  {
+    id: 'rr-1', topicId: 'round-robin-scheduling', type: 'conceptual', difficulty: 'easy',
+    question: 'What does a Round Robin time quantum limit?', options: ['How long a process can execute continuously before preemption', 'Process memory allocation', 'The ready queue length', 'Disk seek distance'],
+    correctAnswerIndex: 0, explanation: 'A process runs for at most one quantum before being switched or completed.'
+  },
+  {
+    id: 'rr-2', topicId: 'round-robin-scheduling', type: 'dry_run', difficulty: 'medium',
+    question: 'P1 has burst 5 and quantum 2. How much burst remains after its first slice?', options: ['0', '1', '2', '3'],
+    correctAnswerIndex: 3, explanation: 'The process executes for 2 time units, leaving 5 - 2 = 3.'
+  },
+  {
+    id: 'rr-3', topicId: 'round-robin-scheduling', type: 'conceptual', difficulty: 'medium',
+    question: 'Where does an unfinished process return after exhausting its quantum?', options: ['At the ready queue head', 'To the ready queue tail', 'Directly to completion', 'To an external disk queue'],
+    correctAnswerIndex: 1, explanation: 'Standard Round Robin rotates the process to the end of the ready queue.'
+  },
+  {
+    id: 'rr-4', topicId: 'round-robin-scheduling', type: 'complexity', difficulty: 'medium',
+    question: 'What formula gives Waiting Time from scheduling metrics?', options: ['WT = CT - AT', 'WT = TAT - BT', 'WT = BT - AT', 'WT = CT - BT'],
+    correctAnswerIndex: 1, explanation: 'Turnaround Time is CT - AT, and Waiting Time removes the execution burst: TAT - BT.'
+  },
+  {
+    id: 'rr-5', topicId: 'round-robin-scheduling', type: 'output_prediction', difficulty: 'hard',
+    question: 'P1 arrives at 0 with burst 1 and P2 arrives at 0 with burst 5. With quantum 3, what happens to P1?', options: ['P1 runs only 1 unit and completes at t=1', 'P1 completes at t=3', 'P1 is requeued', 'P1 waits until P2 completes'],
+    correctAnswerIndex: 0, explanation: 'P1 uses only 1 unit because its burst finishes before the quantum expires.'
+  },
+  {
+    id: 'rr-6', topicId: 'round-robin-scheduling', type: 'conceptual', difficulty: 'hard',
+    question: 'What should happen when no process is ready but another process has a future arrival?', options: ['CPU becomes idle until the next arrival', 'The process is assumed to have arrived early', 'All remaining processes complete immediately', 'The schedule is invalid'],
+    correctAnswerIndex: 0, explanation: 'The Gantt chart must include an idle interval before advancing to the next arrival.'
+  },
+  {
+    id: 'vt-1', topicId: 'vtable-dispatch', type: 'conceptual', difficulty: 'easy',
+    question: 'What determines a virtual function call target in C++ polymorphism?', options: ['Only the pointer variable name', 'Runtime object type', 'Only source file order', 'A random derived method'],
+    correctAnswerIndex: 1, explanation: 'A virtual call resolves from the runtime object through its derived implementation.'
+  },
+  {
+    id: 'vt-2', topicId: 'vtable-dispatch', type: 'conceptual', difficulty: 'easy',
+    question: 'What is a vtable conceptually?', options: ['A table mapping virtual slots to function implementations', 'A stack frame', 'A heap allocation bitmap', 'A linked-list of all objects'],
+    correctAnswerIndex: 0, explanation: 'A vtable provides virtual function dispatch entries for a class implementation.'
+  },
+  {
+    id: 'vt-3', topicId: 'vtable-dispatch', type: 'true_false', difficulty: 'medium',
+    question: 'The C++ standard mandates a specific vptr and vtable memory layout.', options: ['True', 'False'],
+    correctAnswerIndex: 1, explanation: 'C++ specifies behavior, while vptr/vtable layouts are common implementation techniques.'
+  },
+  {
+    id: 'vt-4', topicId: 'vtable-dispatch', type: 'output_prediction', difficulty: 'medium',
+    question: 'Animal* p = new Dog(); p->speak() with speak declared virtual. Which method executes?', options: ['Animal::speak()', 'Dog::speak()', 'Cat::speak()', 'No method'],
+    correctAnswerIndex: 1, explanation: 'The runtime object is Dog, so Dog::speak() is selected.'
+  },
+  {
+    id: 'vt-5', topicId: 'vtable-dispatch', type: 'conceptual', difficulty: 'hard',
+    question: 'How does non-virtual dispatch differ from virtual dispatch?', options: ['It uses compile-time static binding', 'It always calls the derived method', 'It ignores the function declaration', 'It requires a vptr'],
+    correctAnswerIndex: 0, explanation: 'A non-virtual call is statically bound according to the compile-time pointer or object type.'
+  },
+  {
+    id: 'vt-6', topicId: 'vtable-dispatch', type: 'dry_run', difficulty: 'hard',
+    question: 'A Cat object is reached through an Animal pointer. Conceptually, what does the object vptr identify?', options: ['The Cat vtable', 'The Animal source file', 'The heap allocator', 'The base constructor'],
+    correctAnswerIndex: 0, explanation: 'The runtime Cat object is associated with a Cat vtable containing the Cat virtual overrides.'
+  },
+  {
+    id: 'tcp-1', topicId: 'tcp-handshake-sim', type: 'conceptual', difficulty: 'easy',
+    question: 'How many packet exchanges are in the normal TCP three-way handshake?', options: ['One', 'Two', 'Three', 'Four'],
+    correctAnswerIndex: 2, explanation: 'SYN, SYN-ACK, and ACK are three packet exchanges.'
+  },
+  {
+    id: 'tcp-2', topicId: 'tcp-handshake-sim', type: 'complexity', difficulty: 'easy',
+    question: 'Which client state follows sending SYN?', options: ['CLOSED', 'SYN-SENT', 'ESTABLISHED', 'LISTEN'],
+    correctAnswerIndex: 1, explanation: 'After sending SYN, the client enters SYN-SENT.'
+  },
+  {
+    id: 'tcp-3', topicId: 'tcp-handshake-sim', type: 'output_prediction', difficulty: 'medium',
+    question: 'Client ISN is 1000. What acknowledgment number does the server use in its SYN-ACK?', options: ['1000', '1001', '5000', '5001'],
+    correctAnswerIndex: 1, explanation: 'The SYN consumes one sequence number, so the ACK is client ISN plus one.'
+  },
+  {
+    id: 'tcp-4', topicId: 'tcp-handshake-sim', type: 'output_prediction', difficulty: 'medium',
+    question: 'Server ISN is 5000. What ACK number does the final ACK contain?', options: ['4999', '5000', '5001', '6000'],
+    correctAnswerIndex: 2, explanation: 'The final client ACK acknowledges the server SYN with server ISN plus one.'
+  },
+  {
+    id: 'tcp-5', topicId: 'tcp-handshake-sim', type: 'conceptual', difficulty: 'hard',
+    question: 'Which server state follows receiving SYN while in LISTEN?', options: ['CLOSED', 'SYN-RECEIVED', 'ESTABLISHED', 'FIN-WAIT-1'],
+    correctAnswerIndex: 1, explanation: 'After receiving SYN and replying with SYN-ACK, the server is SYN-RECEIVED.'
+  },
+  {
+    id: 'tcp-6', topicId: 'tcp-handshake-sim', type: 'conceptual', difficulty: 'hard',
+    question: 'At what point should both TCP endpoints be ESTABLISHED?', options: ['After the initial SYN', 'After SYN-ACK is sent', 'After the client ACK is sent and received', 'Before LISTEN'],
+    correctAnswerIndex: 2, explanation: 'The client becomes ESTABLISHED after sending ACK and the server after receiving that ACK.'
+  },
 ];
 

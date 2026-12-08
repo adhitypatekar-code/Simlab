@@ -55,6 +55,10 @@ export const API_DOCS_URL = `${BACKEND_ROOT_URL}/docs`;
 export interface AuthUser {
   id: number;
   email: string;
+  full_name?: string | null;
+  college?: string | null;
+  course?: string | null;
+  year_of_study?: string | null;
 }
 
 export interface AuthResult {
@@ -143,12 +147,21 @@ export async function saveUserSettings(settings: UserSettings): Promise<UserSett
   return parseApiResponse(await authenticatedRequest('/settings', { method: 'PUT', body: JSON.stringify(settings) }));
 }
 
-export async function authenticate(email: string, password: string, register = false): Promise<AuthResult> {
+export async function authenticate(
+  email: string,
+  password: string,
+  register = false,
+  profile?: { full_name: string; college?: string; course?: string; year_of_study?: string },
+): Promise<AuthResult> {
   try {
     const response = await fetchWithTimeout(`${API_BASE_URL}/auth/${register ? 'register' : 'login'}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ email: email.trim(), password }),
+      body: JSON.stringify({
+        email: email.trim(),
+        password,
+        ...(register && profile ? profile : {}),
+      }),
       // Render's free service can take a while to wake after inactivity.
       timeoutMs: 60000,
     });
@@ -179,6 +192,18 @@ export async function getCurrentUser(token: string): Promise<AuthUser> {
   });
   if (!response.ok) throw new Error('Your session has expired. Please sign in again.');
   return response.json();
+}
+
+export async function updateCurrentUser(profile: {
+  full_name: string;
+  college?: string | null;
+  course?: string | null;
+  year_of_study?: string | null;
+}): Promise<AuthUser> {
+  return parseApiResponse(await authenticatedRequest('/auth/profile', {
+    method: 'PUT',
+    body: JSON.stringify(profile),
+  }));
 }
 
 export interface FetchOptions extends RequestInit {
