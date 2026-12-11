@@ -1,7 +1,7 @@
 import React, { FormEvent, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, Layers, LockKeyhole, Mail, UserRound } from 'lucide-react';
-import { authenticate, AUTH_TOKEN_KEY } from '@/services/api';
+import { authenticate, AUTH_TOKEN_KEY, clearLegacyLearningCache } from '@/services/api';
 import { Button } from '@/components/ui';
 
 export const AuthPage: React.FC = () => {
@@ -53,6 +53,7 @@ export const AuthPage: React.FC = () => {
         year_of_study: yearOfStudy.trim() || undefined,
       } : undefined);
       window.localStorage.setItem(AUTH_TOKEN_KEY, result.access_token);
+      clearLegacyLearningCache();
       const destination = (location.state as { from?: string } | null)?.from || '/dashboard';
       navigate(destination, { replace: true });
     } catch (err) {

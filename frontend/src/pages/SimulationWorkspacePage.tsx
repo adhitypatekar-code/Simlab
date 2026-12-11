@@ -9,6 +9,8 @@ import { SIMULATIONS } from '@/data/simulations';
 import { simulationRegistry } from '@/features/simulations/engine/registry/simulationRegistry';
 import { useSimulation } from '@/features/simulations/hooks/useSimulation';
 import { useLearningAnalytics } from '@/features/learning/hooks/useLearningAnalytics';
+import { logLearningActivity } from '@/services/api';
+import { getSimulationProgress, saveSimulationProgress } from '@/services/api';
 import { ActiveSessionPill } from '@/features/learning/components';
 import {
   ArrayRenderer,
@@ -46,11 +48,27 @@ import { Badge } from '@/components/ui';
 
 export const SimulationWorkspacePage: React.FC = () => {
   const { simulationId } = useParams<{ simulationId: string }>();
+  const [activityError, setActivityError] = useState<string | null>(null);
 
   // Find simulation metadata from catalogue
   const simulation = SIMULATIONS.find(
     (s) => s.id === simulationId || s.slug === simulationId,
   );
+
+  useEffect(() => {
+    if (simulation) {
+      logLearningActivity({
+        event_type: 'simulation_opened',
+        topic_id: simulation.slug,
+        title: `Opened ${simulation.title} Simulation`,
+        description: 'Opened the interactive simulation workspace.',
+      })
+        .then(() => setActivityError(null))
+        .catch((requestError: unknown) => {
+          setActivityError(requestError instanceof Error ? requestError.message : 'Could not save simulation access.');
+        });
+    }
+  }, [simulation]);
 
   if (!simulation) {
     return <Navigate to="/simulations" replace />;
@@ -60,11 +78,29 @@ export const SimulationWorkspacePage: React.FC = () => {
   const registeredDefinition = simulationRegistry.get(simulation.slug || simulation.id);
 
   if (registeredDefinition) {
-    return <ActiveEngineWorkspace definition={registeredDefinition} />;
+    return (
+      <>
+        {activityError && (
+          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+            {activityError}
+          </div>
+        )}
+        <ActiveEngineWorkspace definition={registeredDefinition} />
+      </>
+    );
   }
 
   // Fallback for roadmap simulations without engine executor yet
-  return <RoadmapSimulationWorkspace simulation={simulation} />;
+  return (
+    <>
+      {activityError && (
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+          {activityError}
+        </div>
+      )}
+      <RoadmapSimulationWorkspace simulation={simulation} />
+    </>
+  );
 };
 
 interface ActiveEngineWorkspaceProps {
@@ -76,6 +112,12 @@ const ActiveEngineWorkspace: React.FC<ActiveEngineWorkspaceProps> = ({ definitio
 
   const [activeTab, setActiveTab] = useState<'pseudocode' | 'metrics' | 'objectives'>('pseudocode');
   const [activeInput, setActiveInput] = useState<any>(definition.defaultInput);
+  const [savedInput, setSavedInput] = useState<any>(definition.defaultInput);
+  const [savedStep, setSavedStep] = useState(0);
+  const [progressLoaded, setProgressLoaded] = useState(false);
+  const [restoreReady, setRestoreReady] = useState(false);
+  const [canPersistProgress, setCanPersistProgress] = useState(false);
+  const [progressError, setProgressError] = useState<string | null>(null);
   const { logActivity } = useLearningAnalytics();
 
   const {
@@ -95,11 +137,52 @@ const ActiveEngineWorkspace: React.FC<ActiveEngineWorkspaceProps> = ({ definitio
     reset,
     setSpeed,
     updateInput,
-  } = useSimulation(definition);
+  } = useSimulation(definition, savedInput, savedStep);
 
   useEffect(() => {
-    setActiveInput(definition.defaultInput);
+    let active = true;
+    setProgressLoaded(false);
+    setRestoreReady(false);
+    setCanPersistProgress(false);
+    getSimulationProgress(definition.slug)
+      .then((progress) => {
+        if (!active) return;
+        const inputState = progress.input_state as any | null;
+        setSavedInput(inputState ?? definition.defaultInput);
+        setActiveInput(inputState ?? definition.defaultInput);
+        setSavedStep(progress.completed ? 0 : progress.current_step);
+        setCanPersistProgress(true);
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setProgressError(requestError instanceof Error ? requestError.message : 'Could not load saved simulation progress.');
+        }
+      })
+      .finally(() => {
+        if (active) setProgressLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
   }, [definition]);
+
+  useEffect(() => {
+    if (progressLoaded && currentStepIndex === savedStep) {
+      setRestoreReady(true);
+    }
+  }, [progressLoaded, currentStepIndex, savedStep]);
+
+  useEffect(() => {
+    if (!restoreReady || !canPersistProgress) return;
+    void saveSimulationProgress(definition.slug, {
+      current_step: currentStepIndex,
+      total_steps: totalSteps,
+      input_state: activeInput,
+      completed: isCompleted,
+    }).then(() => setProgressError(null)).catch((requestError: unknown) => {
+      setProgressError(requestError instanceof Error ? requestError.message : 'Could not save simulation progress.');
+    });
+  }, [restoreReady, canPersistProgress, currentStepIndex, activeInput, isCompleted, totalSteps, definition.slug]);
 
   const applyInput = (newInput: any): boolean => {
     const applied = updateInput(newInput);
@@ -202,6 +285,11 @@ const ActiveEngineWorkspace: React.FC<ActiveEngineWorkspaceProps> = ({ definitio
 
   return (
     <div className="space-y-6">
+      {progressError && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+          {progressError}
+        </div>
+      )}
       {/* Workspace Header */}
       <div className="bg-white rounded-2xl border border-border-default p-5 sm:p-6 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>

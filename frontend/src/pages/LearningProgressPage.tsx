@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 
 export const LearningProgressPage: React.FC = () => {
-  const { topics, overallStats, resetAllProgress } = useLearningProgress();
+  const { topics, overallStats, resetAllProgress, error } = useLearningProgress();
 
   const handleReset = () => {
     if (window.confirm('Are you sure you want to reset all your learning progress and quiz scores?')) {
@@ -22,6 +22,11 @@ export const LearningProgressPage: React.FC = () => {
 
   return (
     <div className="space-y-8">
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+          {error}
+        </div>
+      )}
       {/* Page Header */}
       <div className="bg-white rounded-3xl border border-border-default p-6 sm:p-8 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
@@ -37,7 +42,7 @@ export const LearningProgressPage: React.FC = () => {
             Learning Progress & Analytics
           </h1>
           <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
-            Monitor your curriculum milestones, lesson completions, quiz evaluations, and mastery across all six fundamental Computer Science topics.
+            Monitor your curriculum milestones, lesson completions, quiz evaluations, and mastery across all available learning topics.
           </p>
         </div>
 

@@ -13,6 +13,9 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
+    fs: {
+      allow: [path.resolve(__dirname, '..')],
+    },
   },
   build: {
     sourcemap: false, // Production security: avoid publishing internal maps

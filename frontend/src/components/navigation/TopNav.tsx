@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Menu, Bell, Activity, LogOut } from 'lucide-react';
-import { AUTH_TOKEN_KEY, AuthUser, checkBackendHealth, getCurrentUser } from '@/services/api';
+import { AUTH_TOKEN_KEY, AuthUser, checkBackendHealth, clearLegacyLearningCache, getCurrentUser } from '@/services/api';
 import { HealthResponse } from '@/types';
 import { SearchInput, Breadcrumb, BreadcrumbItem, useToast } from '@/components/ui';
 
@@ -77,6 +77,7 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenMobileMenu, breadcrumbs })
 
   const handleSignOut = () => {
     window.localStorage.removeItem(AUTH_TOKEN_KEY);
+    clearLegacyLearningCache();
     navigate('/login', { replace: true });
   };
 

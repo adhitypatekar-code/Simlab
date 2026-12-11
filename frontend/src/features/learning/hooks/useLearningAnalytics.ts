@@ -1,5 +1,15 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { API_BASE_URL } from '@/services/api';
+import {
+  AUTH_TOKEN_KEY,
+  getActivityHistory,
+  getLearningSessions,
+  getQuizHistory,
+  getAnalyticsSummary,
+  AnalyticsSummaryRecord,
+  logLearningActivity as sendLearningActivity,
+  resetLearningAnalytics,
+  submitQuizResult,
+} from '@/services/api';
 import {
   QuizHistoryItem,
   LearningActivityItem,
@@ -9,135 +19,93 @@ import {
 } from '../types';
 import { useLearningProgress } from './useLearningProgress';
 
-const STORAGE_KEY_QUIZZES = 'simulab_quiz_history';
-const STORAGE_KEY_ACTIVITIES = 'simulab_activity_history';
-const STORAGE_KEY_SESSIONS = 'simulab_learning_sessions';
-
 export function useLearningAnalytics() {
-  const { topics, markTopicOpened, markLessonCompleted, getTopicProgress } = useLearningProgress();
+  const {
+    topics,
+    markTopicOpened,
+    markLessonCompleted,
+    getTopicProgress,
+    refreshProgress,
+    error: progressError,
+  } = useLearningProgress();
 
-  // Local state for quizzes, activities, and sessions
-  const [quizzes, setQuizzes] = useState<QuizHistoryItem[]>(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY_QUIZZES);
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const [activities, setActivities] = useState<LearningActivityItem[]>(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY_ACTIVITIES);
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const [sessions, setSessions] = useState<LearningSessionItem[]>(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY_SESSIONS);
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  });
-
+  const [quizzes, setQuizzes] = useState<QuizHistoryItem[]>([]);
+  const [activities, setActivities] = useState<LearningActivityItem[]>([]);
+  const [sessions, setSessions] = useState<LearningSessionItem[]>([]);
+  const [backendSummary, setBackendSummary] = useState<AnalyticsSummaryRecord | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const token = window.localStorage.getItem(AUTH_TOKEN_KEY);
 
-  // Sync with backend on mount
   useEffect(() => {
     let isMounted = true;
-    async function syncBackendAnalytics() {
+    setQuizzes([]);
+    setActivities([]);
+    setSessions([]);
+    setBackendSummary(null);
+    setError(null);
+
+    async function loadLearningHistory() {
       setIsSyncing(true);
       try {
-        const res = await fetch(`${API_BASE_URL}/analytics/summary`);
-        if (res.ok && isMounted) {
-          const data: any = await res.json();
-          if (data) {
-            if (Array.isArray(data.recent_quizzes) && data.recent_quizzes.length > 0) {
-              setQuizzes((prev) => {
-                const combined = [...data.recent_quizzes.map((q: any) => ({
-                  id: q.id,
-                  topicId: q.topic_id,
-                  topicTitle: q.topic_title,
-                  difficulty: q.difficulty,
-                  score: q.score,
-                  totalQuestions: q.total_questions,
-                  correctAnswers: q.correct_answers,
-                  incorrectAnswers: q.incorrect_answers,
-                  completed: q.completed,
-                  createdAt: q.created_at,
-                })), ...prev];
-                // Deduplicate by id/timestamp
-                const seen = new Set();
-                return combined.filter((item) => {
-                  const key = `${item.topicId}-${item.createdAt}`;
-                  if (seen.has(key)) return false;
-                  seen.add(key);
-                  return true;
-                });
-              });
-            }
-
-            if (Array.isArray(data.recent_activities) && data.recent_activities.length > 0) {
-              setActivities((prev) => {
-                const combined = [...data.recent_activities.map((a: any) => ({
-                  id: a.id,
-                  eventType: a.event_type,
-                  topicId: a.topic_id,
-                  title: a.title,
-                  description: a.description,
-                  timestamp: a.timestamp,
-                })), ...prev];
-                const seen = new Set();
-                return combined.filter((item) => {
-                  const key = `${item.eventType}-${item.topicId}-${item.timestamp}`;
-                  if (seen.has(key)) return false;
-                  seen.add(key);
-                  return true;
-                });
-              });
-            }
-          }
+        const [quizRecords, activityRecords, sessionRecords, analyticsRecord] = await Promise.all([
+          getQuizHistory(),
+          getActivityHistory(),
+          getLearningSessions(),
+          getAnalyticsSummary(),
+        ]);
+        if (!isMounted) return;
+        setQuizzes(quizRecords.map((quiz) => ({
+          id: quiz.id,
+          topicId: quiz.topic_id,
+          topicTitle: quiz.topic_title ?? undefined,
+          difficulty: quiz.difficulty,
+          score: quiz.score,
+          totalQuestions: quiz.total_questions,
+          correctAnswers: quiz.correct_answers,
+          incorrectAnswers: quiz.incorrect_answers,
+          completed: quiz.completed,
+          createdAt: quiz.created_at,
+        })));
+        setActivities(activityRecords.map((activity) => ({
+          id: activity.id,
+          eventType: activity.event_type as ActivityEventType,
+          topicId: activity.topic_id ?? undefined,
+          title: activity.title,
+          description: activity.description ?? undefined,
+          timestamp: activity.timestamp,
+        })));
+        setSessions(sessionRecords.map((session) => ({
+          id: session.id,
+          topicId: session.topic_id ?? undefined,
+          durationSeconds: session.duration_seconds,
+          sessionDate: session.session_date,
+          createdAt: session.created_at,
+        })));
+        setBackendSummary(analyticsRecord);
+      } catch (requestError: unknown) {
+        if (isMounted) {
+          setError(requestError instanceof Error ? requestError.message : 'Could not load learning history.');
         }
-      } catch {
-        // Offline or backend unreachable: local storage remains intact
       } finally {
         if (isMounted) setIsSyncing(false);
       }
     }
 
-    syncBackendAnalytics();
+    loadLearningHistory();
     return () => {
       isMounted = false;
     };
-  }, []);
-
-  // Save changes to localStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_QUIZZES, JSON.stringify(quizzes.slice(0, 100)));
-    } catch {}
-  }, [quizzes]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_ACTIVITIES, JSON.stringify(activities.slice(0, 100)));
-    } catch {}
-  }, [activities]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_SESSIONS, JSON.stringify(sessions.slice(0, 100)));
-    } catch {}
-  }, [sessions]);
+  }, [token]);
 
   // Log Learning Activity
   const logActivity = useCallback(
-    (eventType: ActivityEventType, topicId?: string, title?: string, description?: string) => {
-      const now = new Date();
+    async (
+      eventType: ActivityEventType,
+      topicId?: string,
+      title?: string,
+      description?: string,
+    ) => {
       const defaultTitle =
         title ||
         (eventType === 'topic_opened'
@@ -148,46 +116,32 @@ export function useLearningAnalytics() {
           ? `Completed ${topicId || 'Simulation'}`
           : 'Learning Activity');
 
-      const newAct: LearningActivityItem = {
-        id: `act-${Date.now()}`,
-        eventType,
-        topicId,
-        title: defaultTitle,
-        description,
-        timestamp: now.toISOString(),
-      };
-
-      setActivities((prev) => {
-        // Prevent duplicate within 5s
-        const recent = prev[0];
-        if (
-          recent &&
-          recent.eventType === eventType &&
-          recent.topicId === topicId &&
-          Date.now() - new Date(recent.timestamp).getTime() < 5000
-        ) {
-          return prev;
-        }
-        return [newAct, ...prev].slice(0, 100);
-      });
-
-      fetch(`${API_BASE_URL}/analytics/activities`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      try {
+        const activity = await sendLearningActivity({
           event_type: eventType,
           topic_id: topicId,
           title: defaultTitle,
           description,
-        }),
-      }).catch(() => {});
+        });
+        setActivities((previous) => [{
+          id: activity.id,
+          eventType: activity.event_type as ActivityEventType,
+          topicId: activity.topic_id ?? undefined,
+          title: activity.title,
+          description: activity.description ?? undefined,
+          timestamp: activity.timestamp,
+        }, ...previous.filter((item) => item.id !== activity.id)].slice(0, 100));
+        setError(null);
+      } catch (requestError: unknown) {
+        setError(requestError instanceof Error ? requestError.message : 'Could not save learning activity.');
+      }
     },
     []
   );
 
   // Record Quiz Attempt
   const recordQuizAttempt = useCallback(
-    (
+    async (
       topicId: string,
       topicTitle: string,
       difficulty: string,
@@ -196,38 +150,9 @@ export function useLearningAnalytics() {
       correctAnswers: number
     ) => {
       const incorrectAnswers = Math.max(0, totalQuestions - correctAnswers);
-      const now = new Date().toISOString();
-
-      const newAttempt: QuizHistoryItem = {
-        id: `quiz-${Date.now()}`,
-        topicId,
-        topicTitle,
-        difficulty,
-        score,
-        totalQuestions,
-        correctAnswers,
-        incorrectAnswers,
-        completed: true,
-        createdAt: now,
-      };
-
-      // Add to quiz history without overwriting previous attempts
-      setQuizzes((prev) => [newAttempt, ...prev]);
-
-      // Automatically log activity event
-      logActivity(
-        'quiz_completed',
-        topicId,
-        `Completed ${topicTitle} Quiz`,
-        `Scored ${Math.round(score)}% (${correctAnswers}/${totalQuestions} correct) on ${difficulty} tier.`
-      );
-
-      // Async post to backend
-      fetch(`${API_BASE_URL}/analytics/quizzes`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const submission = {
           topic_id: topicId,
+          submission_id: crypto.randomUUID(),
           topic_title: topicTitle,
           difficulty,
           score,
@@ -235,10 +160,37 @@ export function useLearningAnalytics() {
           correct_answers: correctAnswers,
           incorrect_answers: incorrectAnswers,
           completed: true,
-        }),
-      }).catch(() => {});
+      };
+
+      try {
+        const saved = await submitQuizResult(submission);
+        setQuizzes((previous) => [{
+            id: saved.id,
+            topicId: saved.topic_id,
+            topicTitle: saved.topic_title ?? undefined,
+            difficulty: saved.difficulty,
+            score: saved.score,
+            totalQuestions: saved.total_questions,
+            correctAnswers: saved.correct_answers,
+            incorrectAnswers: saved.incorrect_answers,
+            completed: saved.completed,
+            createdAt: saved.created_at,
+        }, ...previous]);
+        setActivities((previous) => [{
+            id: `quiz-activity-${saved.id}`,
+            eventType: 'quiz_completed',
+            topicId,
+            title: `Completed ${topicTitle} Quiz`,
+            description: `Scored ${Math.round(score)}% (${correctAnswers}/${totalQuestions} correct) on ${difficulty} tier.`,
+            timestamp: saved.created_at,
+        }, ...previous]);
+        setError(null);
+        await refreshProgress();
+      } catch (requestError: unknown) {
+        setError(requestError instanceof Error ? requestError.message : 'Could not save quiz results.');
+      }
     },
-    [logActivity]
+    [refreshProgress]
   );
 
   // Compute Full Aggregated Analytics
@@ -400,6 +352,76 @@ export function useLearningAnalytics() {
     const priorityOrder = { high: 0, medium: 1, low: 2 };
     recommendations.sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]);
 
+    if (backendSummary) {
+      return {
+        totalTopics: backendSummary.total_topics,
+        topicsCompleted: backendSummary.topics_completed,
+        topicsInProgress: backendSummary.topics_in_progress,
+        topicsNotStarted: backendSummary.topics_not_started,
+        totalQuizzesAttempted: backendSummary.total_quizzes_attempted,
+        averageQuizScore: backendSummary.average_quiz_score,
+        highestQuizScore: backendSummary.highest_quiz_score,
+        overallCompletionPercentage: backendSummary.overall_completion_percentage,
+        totalLearningTimeSeconds: backendSummary.total_learning_time_seconds,
+        dailyLearningTimeSeconds: backendSummary.daily_learning_time_seconds,
+        weeklyLearningTimeSeconds: backendSummary.weekly_learning_time_seconds,
+        averageSessionDurationSeconds: backendSummary.average_session_duration_seconds,
+        strongestTopic: backendSummary.strongest_topic,
+        weakestTopic: backendSummary.weakest_topic,
+        strongTopics: backendSummary.strong_topics,
+        focusAreas: backendSummary.focus_areas,
+        insufficientData: backendSummary.insufficient_data,
+        insufficientDataMessage: backendSummary.insufficient_data_message,
+        topicAnalytics: backendSummary.topic_analytics.map((topic) => ({
+          topicId: topic.topic_id,
+          title: topic.title,
+          completionPercentage: topic.completion_percentage,
+          lessonCompleted: topic.lesson_completed,
+          quizzesAttempted: topic.quizzes_attempted,
+          bestQuizScore: topic.best_quiz_score,
+          averageQuizScore: topic.average_quiz_score,
+          currentDifficulty: topic.current_difficulty,
+          lastActivity: topic.last_activity ?? undefined,
+        })),
+        dailyActivityTrends: backendSummary.daily_activity_trends.map((trend) => ({
+          date: trend.date,
+          dayName: trend.day_name,
+          durationMinutes: trend.duration_minutes,
+          activitiesCount: trend.activities_count,
+        })),
+        recentActivities: backendSummary.recent_activities.map((activity) => ({
+          id: activity.id,
+          eventType: activity.event_type as ActivityEventType,
+          topicId: activity.topic_id ?? undefined,
+          title: activity.title,
+          description: activity.description ?? undefined,
+          timestamp: activity.timestamp,
+        })),
+        recentQuizzes: backendSummary.recent_quizzes.map((quiz) => ({
+          id: quiz.id,
+          topicId: quiz.topic_id,
+          topicTitle: quiz.topic_title ?? undefined,
+          difficulty: quiz.difficulty,
+          score: quiz.score,
+          totalQuestions: quiz.total_questions,
+          correctAnswers: quiz.correct_answers,
+          incorrectAnswers: quiz.incorrect_answers,
+          completed: quiz.completed,
+          createdAt: quiz.created_at,
+        })),
+        recommendations: backendSummary.recommendations.map((recommendation) => ({
+          id: recommendation.id,
+          topicId: recommendation.topic_id,
+          type: recommendation.type,
+          title: recommendation.title,
+          reason: recommendation.reason,
+          actionLabel: recommendation.action_label,
+          actionPath: recommendation.action_path,
+          priority: recommendation.priority,
+        })),
+      };
+    }
+
     return {
       totalTopics,
       topicsCompleted,
@@ -415,28 +437,34 @@ export function useLearningAnalytics() {
       averageSessionDurationSeconds,
       strongestTopic,
       weakestTopic,
+      strongTopics: [],
+      focusAreas: [],
+      insufficientData: true,
+      insufficientDataMessage: 'Not enough learning data yet. Start a topic and complete a few assessments to receive personalized recommendations.',
       topicAnalytics,
       dailyActivityTrends,
       recentActivities: activities.slice(0, 15),
       recentQuizzes: quizzes.slice(0, 15),
       recommendations: recommendations.slice(0, 6),
     };
-  }, [topics, quizzes, activities, sessions]);
+  }, [topics, quizzes, activities, sessions, backendSummary]);
 
-  const resetAllAnalytics = useCallback(() => {
-    setQuizzes([]);
-    setActivities([]);
-    setSessions([]);
+  const resetAllAnalytics = useCallback(async () => {
     try {
-      localStorage.removeItem(STORAGE_KEY_QUIZZES);
-      localStorage.removeItem(STORAGE_KEY_ACTIVITIES);
-      localStorage.removeItem(STORAGE_KEY_SESSIONS);
-    } catch {}
-    fetch(`${API_BASE_URL}/analytics/reset`, { method: 'POST' }).catch(() => {});
-  }, []);
+      await resetLearningAnalytics();
+      setQuizzes([]);
+      setActivities([]);
+      setSessions([]);
+      setError(null);
+      await refreshProgress();
+    } catch (requestError: unknown) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not reset learning analytics.');
+    }
+  }, [refreshProgress]);
 
   return {
     summary,
+    error: error ?? progressError,
     quizzes,
     activities,
     sessions,

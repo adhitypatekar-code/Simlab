@@ -28,6 +28,7 @@ export interface UseSimulationReturn<TInput, TState, TMetrics> {
 export function useSimulation<TInput, TState, TMetrics = Record<string, number>>(
   definition: SimulationDefinition<TInput, TState, TMetrics>,
   initialInput?: TInput,
+  initialStepIndex = 0,
 ): UseSimulationReturn<TInput, TState, TMetrics> {
   const activeInput = initialInput !== undefined ? initialInput : definition.defaultInput;
 
@@ -51,6 +52,18 @@ export function useSimulation<TInput, TState, TMetrics = Record<string, number>>
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [speed, setSpeedState] = useState<PlaybackSpeed>(1);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialInput !== undefined) {
+      const newSteps = definition.executor.execute(initialInput);
+      stateManagerRef.current.setSteps(newSteps);
+      controllerRef.current.updateStateManager(stateManagerRef.current);
+      stateManagerRef.current.jumpToStep(initialStepIndex);
+      const step = stateManagerRef.current.getCurrentStep();
+      setCurrentStep(step);
+      setCurrentStepIndex(stateManagerRef.current.getCurrentIndex());
+    }
+  }, [initialInput, initialStepIndex, definition]);
 
   // Subscribe to playback controller events
   useEffect(() => {

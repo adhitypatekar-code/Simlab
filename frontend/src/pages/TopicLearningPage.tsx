@@ -32,11 +32,16 @@ export const TopicLearningPage: React.FC = () => {
   const {
     markTopicOpened,
     markLessonCompleted,
-    recordQuizScore,
     getTopicProgress,
+    refreshProgress,
+    error: progressError,
   } = useLearningProgress();
 
-  const { recordQuizAttempt, logActivity } = useLearningAnalytics();
+  const {
+    recordQuizAttempt,
+    logActivity,
+    error: analyticsError,
+  } = useLearningAnalytics();
 
   const content = topicId ? LEARNING_CONTENT[topicId] : undefined;
 
@@ -77,6 +82,11 @@ export const TopicLearningPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {(progressError || analyticsError) && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+          {progressError || analyticsError}
+        </div>
+      )}
       {/* Topic Header Card */}
       <div className="bg-white rounded-2xl border border-border-default p-5 sm:p-6 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-2">
@@ -225,9 +235,9 @@ export const TopicLearningPage: React.FC = () => {
             topicId={topicId}
             topicTitle={content.title}
             questions={topicQuestions}
-            onQuizCompleted={(score, total, correct, difficulty) => {
-              recordQuizScore(topicId, score, total, correct, difficulty);
-              recordQuizAttempt(topicId, content.title, difficulty, score, total, correct);
+            onQuizCompleted={async (score, total, correct, difficulty) => {
+              await recordQuizAttempt(topicId, content.title, difficulty, score, total, correct);
+              await refreshProgress();
             }}
           />
         )}

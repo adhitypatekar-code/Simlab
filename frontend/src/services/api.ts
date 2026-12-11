@@ -69,6 +69,17 @@ export interface AuthResult {
 
 export const AUTH_TOKEN_KEY = 'simulab_access_token';
 
+const LEGACY_LEARNING_CACHE_KEYS = [
+  'simulab_learning_progress',
+  'simulab_quiz_history',
+  'simulab_activity_history',
+  'simulab_learning_sessions',
+];
+
+export function clearLegacyLearningCache(): void {
+  LEGACY_LEARNING_CACHE_KEYS.forEach((key) => window.localStorage.removeItem(key));
+}
+
 export type BookmarkResourceType = 'simulation' | 'topic';
 
 export interface BookmarkRecord {
@@ -90,6 +101,187 @@ export interface UserSettings {
   reduced_motion: boolean;
   learning_reminders: boolean;
   updated_at?: string | null;
+}
+
+export interface DashboardContinueLearningItem {
+  resource_id: string;
+  title: string;
+  subject_id: string;
+  subject_name: string;
+  last_accessed: string;
+  progress_percentage: number;
+  navigation_path: string;
+  resource_type: 'simulation' | 'topic';
+  current_step: number;
+  total_steps: number;
+  completed: boolean;
+}
+
+export interface DashboardSummary {
+  user_name: string;
+  subjects_available: number;
+  simulations_completed: number;
+  total_simulations: number;
+  learning_progress_percentage: number;
+  quiz_accuracy_percentage: number;
+  total_quizzes_attempted: number;
+  total_learning_time_seconds: number;
+  total_learning_sessions: number;
+  recent_activities: Array<{
+    id: number;
+    event_type: string;
+    topic_id?: string | null;
+    title: string;
+    description?: string | null;
+    timestamp: string;
+  }>;
+  continue_learning: DashboardContinueLearningItem[];
+}
+
+export interface TopicProgressRecord {
+  id?: number | null;
+  topic_id: string;
+  title: string;
+  is_opened: boolean;
+  lesson_completed: boolean;
+  quizzes_attempted: number;
+  best_quiz_score: number;
+  last_quiz_score: number;
+  completion_percentage: number;
+  updated_at?: string | null;
+}
+
+export interface ProgressSummary {
+  total_topics: number;
+  topics_opened: number;
+  lessons_completed: number;
+  quizzes_attempted: number;
+  average_quiz_score: number;
+  overall_completion_percentage: number;
+  topics: TopicProgressRecord[];
+}
+
+export interface QuizSubmission {
+  topic_id: string;
+  submission_id: string;
+  topic_title?: string;
+  difficulty: string;
+  score: number;
+  total_questions: number;
+  correct_answers: number;
+  incorrect_answers: number;
+  completed: boolean;
+}
+
+export interface LearningActivityInput {
+  event_type: string;
+  topic_id?: string;
+  title: string;
+  description?: string;
+}
+
+export interface LearningSessionInput {
+  topic_id?: string;
+  duration_seconds: number;
+  session_date?: string;
+}
+
+export interface SimulationProgress {
+  simulation_id: string;
+  current_step: number;
+  total_steps: number;
+  input_state: unknown | null;
+  completed: boolean;
+  updated_at?: string | null;
+}
+
+export interface SimulationProgressUpdate {
+  current_step: number;
+  total_steps: number;
+  input_state: unknown | null;
+  completed: boolean;
+}
+
+export interface QuizAttemptRecord {
+  id: number;
+  topic_id: string;
+  topic_title?: string | null;
+  difficulty: string;
+  score: number;
+  total_questions: number;
+  correct_answers: number;
+  incorrect_answers: number;
+  completed: boolean;
+  created_at: string;
+}
+
+export interface LearningActivityRecord {
+  id: number;
+  event_type: string;
+  topic_id?: string | null;
+  title: string;
+  description?: string | null;
+  timestamp: string;
+}
+
+export interface LearningSessionRecord {
+  id: number;
+  topic_id?: string | null;
+  duration_seconds: number;
+  session_date: string;
+  created_at: string;
+}
+
+export interface AnalyticsTopicRecord {
+  topic_id: string;
+  title: string;
+  completion_percentage: number;
+  lesson_completed: boolean;
+  quizzes_attempted: number;
+  best_quiz_score: number;
+  average_quiz_score: number;
+  current_difficulty: string;
+  last_activity?: string | null;
+}
+
+export interface AnalyticsSummaryRecord {
+  total_topics: number;
+  topics_completed: number;
+  topics_in_progress: number;
+  topics_not_started: number;
+  total_quizzes_attempted: number;
+  average_quiz_score: number;
+  highest_quiz_score: number;
+  overall_completion_percentage: number;
+  total_learning_time_seconds: number;
+  daily_learning_time_seconds: number;
+  weekly_learning_time_seconds: number;
+  average_session_duration_seconds: number;
+  strongest_topic?: string | null;
+  weakest_topic?: string | null;
+  strong_topics: string[];
+  focus_areas: string[];
+  insufficient_data: boolean;
+  insufficient_data_message?: string | null;
+  topic_analytics: AnalyticsTopicRecord[];
+  daily_activity_trends: Array<{
+    date: string;
+    day_name: string;
+    duration_minutes: number;
+    activities_count: number;
+  }>;
+  recent_activities: LearningActivityRecord[];
+  recent_quizzes: QuizAttemptRecord[];
+  recommendations: Array<{
+    id: string;
+    topic_id: string;
+    type: 'review_theory' | 'start_topic' | 'take_quiz' | 'try_harder' | 'launch_simulation';
+    title: string;
+    reason: string;
+    action_label: string;
+    action_path: string;
+    priority: 'high' | 'medium' | 'low';
+  }>;
 }
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
@@ -145,6 +337,100 @@ export async function getUserSettings(): Promise<UserSettings> {
 
 export async function saveUserSettings(settings: UserSettings): Promise<UserSettings> {
   return parseApiResponse(await authenticatedRequest('/settings', { method: 'PUT', body: JSON.stringify(settings) }));
+}
+
+export async function getDashboardSummary(): Promise<DashboardSummary> {
+  return parseApiResponse(await authenticatedRequest('/dashboard/summary'));
+}
+
+export async function getProgress(): Promise<ProgressSummary> {
+  return parseApiResponse(await authenticatedRequest('/progress'));
+}
+
+export async function getSimulationProgress(
+  simulationId: string,
+): Promise<SimulationProgress> {
+  return parseApiResponse(await authenticatedRequest(
+    `/progress/simulation/${encodeURIComponent(simulationId)}`,
+  ));
+}
+
+export async function saveSimulationProgress(
+  simulationId: string,
+  progress: SimulationProgressUpdate,
+): Promise<SimulationProgress> {
+  return parseApiResponse(await authenticatedRequest(
+    `/progress/simulation/${encodeURIComponent(simulationId)}`,
+    { method: 'PUT', body: JSON.stringify(progress) },
+  ));
+}
+
+export async function openLearningTopic(topicId: string): Promise<TopicProgressRecord> {
+  return parseApiResponse(await authenticatedRequest(
+    `/progress/topic/${encodeURIComponent(topicId)}/open`,
+    { method: 'POST' },
+  ));
+}
+
+export async function completeLearningLesson(
+  topicId: string,
+  title?: string,
+): Promise<TopicProgressRecord> {
+  return parseApiResponse(await authenticatedRequest('/progress/lesson', {
+    method: 'POST',
+    body: JSON.stringify({ topic_id: topicId, title }),
+  }));
+}
+
+export async function submitQuizResult(
+  submission: QuizSubmission,
+): Promise<QuizAttemptRecord> {
+  return parseApiResponse(await authenticatedRequest('/analytics/quizzes', {
+    method: 'POST',
+    body: JSON.stringify(submission),
+  }));
+}
+
+export async function getAnalyticsSummary(): Promise<AnalyticsSummaryRecord> {
+  return parseApiResponse(await authenticatedRequest('/analytics/summary'));
+}
+
+export async function getQuizHistory(): Promise<QuizAttemptRecord[]> {
+  return parseApiResponse(await authenticatedRequest('/analytics/quizzes'));
+}
+
+export async function getActivityHistory(): Promise<LearningActivityRecord[]> {
+  return parseApiResponse(await authenticatedRequest('/analytics/activities'));
+}
+
+export async function getLearningSessions(): Promise<LearningSessionRecord[]> {
+  return parseApiResponse(await authenticatedRequest('/analytics/sessions'));
+}
+
+export async function logLearningActivity(
+  activity: LearningActivityInput,
+): Promise<LearningActivityRecord> {
+  return parseApiResponse(await authenticatedRequest('/analytics/activities', {
+    method: 'POST',
+    body: JSON.stringify(activity),
+  }));
+}
+
+export async function saveLearningSession(
+  session: LearningSessionInput,
+): Promise<Record<string, unknown>> {
+  return parseApiResponse(await authenticatedRequest('/analytics/sessions', {
+    method: 'POST',
+    body: JSON.stringify(session),
+  }));
+}
+
+export async function resetLearningProgress(): Promise<void> {
+  await parseApiResponse(await authenticatedRequest('/progress/reset', { method: 'POST' }));
+}
+
+export async function resetLearningAnalytics(): Promise<void> {
+  await parseApiResponse(await authenticatedRequest('/analytics/reset', { method: 'POST' }));
 }
 
 export async function authenticate(

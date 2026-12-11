@@ -71,11 +71,10 @@ export interface StudentStats {
 
 export interface RecentModule {
   id: string;
-  simulationId: string;
+  navigationPath: string;
   title: string;
-  subjectId: SubjectId;
+  subjectId?: SubjectId;
   subjectName: string;
   lastAccessed: string;
   progress: number;
-  status: 'In Progress' | 'Completed';
 }

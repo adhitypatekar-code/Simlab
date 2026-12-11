@@ -7,7 +7,7 @@ interface ActiveSessionPillProps {
 }
 
 export const ActiveSessionPill: React.FC<ActiveSessionPillProps> = ({ topicId }) => {
-  const { activeSeconds, isActivelyTracking, isIdle } = useActiveLearningTimer(topicId);
+  const { activeSeconds, isActivelyTracking, isIdle, error } = useActiveLearningTimer(topicId);
 
   const formatSeconds = (sec: number) => {
     const m = Math.floor(sec / 60);
@@ -45,6 +45,7 @@ export const ActiveSessionPill: React.FC<ActiveSessionPillProps> = ({ topicId })
       <span className="text-[10px] text-slate-500 hidden sm:inline">
         {isActivelyTracking && !isIdle ? 'Active Study' : 'Paused'}
       </span>
+      {error && <span className="sr-only" role="alert">{error}</span>}
     </div>
   );
 };

@@ -3,21 +3,51 @@ import { Link } from 'react-router-dom';
 import { Play, Sparkles, ArrowRight, Compass, BookOpen, BarChart3 } from 'lucide-react';
 import { SUBJECTS } from '@/data/subjects';
 import { SIMULATIONS } from '@/data/simulations';
-import { DEMO_STUDENT_STATS, RECENT_MODULES } from '@/data/dashboard';
-import { LearningOverview } from '@/components/dashboard/LearningOverview';
+import { formatLastAccessed } from '@/data/dashboard';
 import { RecentActivityCard } from '@/components/dashboard/RecentActivityCard';
 import { SubjectCard } from '@/components/subjects/SubjectCard';
 import { SimulationCard } from '@/components/simulations/SimulationCard';
 import { SectionHeading, Button } from '@/components/ui';
-import { AUTH_TOKEN_KEY, AuthUser, getCurrentUser } from '@/services/api';
+import { DashboardSummary, getDashboardSummary } from '@/services/api';
+import { RecentModule, SubjectId } from '@/types';
 
 export const DashboardPage: React.FC = () => {
-  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
   useEffect(() => {
-    const token = window.localStorage.getItem(AUTH_TOKEN_KEY);
-    if (token) getCurrentUser(token).then(setCurrentUser).catch(() => {});
-  }, []);
-  const welcomeName = currentUser?.full_name?.trim() || 'Learner';
+    let active = true;
+    setIsLoading(true);
+    setError(null);
+    getDashboardSummary()
+      .then((response) => {
+        if (active) setSummary(response);
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setError(requestError instanceof Error ? requestError.message : 'Could not load your dashboard.');
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshKey]);
+
+  const welcomeName = summary?.user_name.trim() || 'Learner';
+  const recentModules: RecentModule[] = (summary?.continue_learning ?? []).map((item, index) => ({
+    id: `${item.resource_id}-${index}`,
+    navigationPath: item.navigation_path,
+    title: item.title,
+    subjectId: item.subject_id ? item.subject_id as SubjectId : undefined,
+    subjectName: item.subject_name,
+    lastAccessed: formatLastAccessed(item.last_accessed),
+    progress: item.progress_percentage,
+  }));
   // Recommended simulations: selection from available simulations
   const recommendedSimulations = SIMULATIONS.filter(
     (s) => s.id === 'bubble-sort' || s.id === 'binary-search' || s.id === 'fcfs-scheduling',
@@ -42,13 +72,13 @@ export const DashboardPage: React.FC = () => {
           </p>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Link to="/simulations/bubble-sort">
+            <Link to={recentModules[0]?.navigationPath ?? '/simulations'}>
               <Button
                 variant="primary"
                 size="md"
                 leftIcon={<Play className="w-4 h-4 fill-current" />}
               >
-                Continue Learning: Bubble Sort
+                {recentModules[0] ? `Continue Learning: ${recentModules[0].title}` : 'Explore Simulations'}
               </Button>
             </Link>
             <Link to="/analytics">
@@ -85,26 +115,32 @@ export const DashboardPage: React.FC = () => {
         <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/3 w-96 h-96 rounded-full bg-highlight/40 pointer-events-none -z-0 blur-2xl" />
       </section>
 
-      {/* 2. Learning Overview Telemetry */}
-      <section>
-        <SectionHeading
-          title="Learning Telemetry & Overview"
-          subtitle="Empirical tracking of your completed visual simulations, subject breadth, and concept retention."
-        />
-        <LearningOverview stats={DEMO_STUDENT_STATS} />
-      </section>
-
-      {/* 3. Continue Learning: Recently Accessed Modules */}
+      {/* 2. Continue Learning: Recently Accessed Modules */}
       <section>
         <SectionHeading
           title="Continue Learning"
           subtitle="Pick up exactly where you left off in your active simulation workspaces."
         />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {RECENT_MODULES.map((activity) => (
+        {isLoading ? (
+          <p className="text-sm text-text-secondary" role="status">Loading your learning activity...</p>
+        ) : error ? (
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+            <span>{error}</span>
+            <Button variant="outline" size="sm" onClick={() => setRefreshKey((key) => key + 1)}>
+              Retry
+            </Button>
+          </div>
+        ) : recentModules.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {recentModules.map((activity) => (
             <RecentActivityCard key={activity.id} activity={activity} />
           ))}
-        </div>
+          </div>
+        ) : !isLoading && !error ? (
+          <p className="rounded-xl border border-border-default bg-white p-5 text-sm text-text-secondary">
+            Your recently opened topics and simulations will appear here.
+          </p>
+        ) : null}
       </section>
 
       {/* 4. Explore Subjects */}

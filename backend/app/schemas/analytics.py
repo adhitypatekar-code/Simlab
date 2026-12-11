@@ -1,6 +1,7 @@
 from datetime import datetime
-from typing import Optional, List
-from pydantic import BaseModel, Field, ConfigDict
+from typing import Optional, List, Literal
+from uuid import uuid4
+from pydantic import BaseModel, Field, ConfigDict, model_validator
 
 
 # ---------------------------------------------------------------------------
@@ -8,6 +9,7 @@ from pydantic import BaseModel, Field, ConfigDict
 # ---------------------------------------------------------------------------
 class QuizAttemptCreate(BaseModel):
     topic_id: str
+    submission_id: str = Field(default_factory=lambda: str(uuid4()), min_length=1, max_length=64)
     topic_title: Optional[str] = None
     difficulty: str = "medium"
     score: float = Field(ge=0, le=100)
@@ -15,6 +17,12 @@ class QuizAttemptCreate(BaseModel):
     correct_answers: int = Field(ge=0)
     incorrect_answers: int = Field(ge=0)
     completed: bool = True
+
+    @model_validator(mode="after")
+    def validate_answer_counts(self):
+        if self.correct_answers + self.incorrect_answers != self.total_questions:
+            raise ValueError("Correct and incorrect answers must add up to total questions.")
+        return self
 
 
 class QuizAttemptResponse(BaseModel):
@@ -36,7 +44,15 @@ class QuizAttemptResponse(BaseModel):
 # Learning Activity Schemas
 # ---------------------------------------------------------------------------
 class LearningActivityCreate(BaseModel):
-    event_type: str  # topic_opened, lesson_completed, simulation_completed, quiz_started, quiz_completed, learning_session_completed
+    event_type: Literal[
+        "topic_opened",
+        "simulation_opened",
+        "lesson_completed",
+        "simulation_completed",
+        "quiz_started",
+        "quiz_completed",
+        "learning_session_completed",
+    ]
     topic_id: Optional[str] = None
     title: str
     description: Optional[str] = None
@@ -120,8 +136,12 @@ class AnalyticsSummaryResponse(BaseModel):
     average_session_duration_seconds: int = 0
     strongest_topic: Optional[str] = None
     weakest_topic: Optional[str] = None
-    topic_analytics: List[TopicAnalyticsItem] = []
-    daily_activity_trends: List[DailyActivityItem] = []
-    recent_activities: List[LearningActivityResponse] = []
-    recent_quizzes: List[QuizAttemptResponse] = []
-    recommendations: List[RecommendationItem] = []
+    strong_topics: List[str] = Field(default_factory=list)
+    focus_areas: List[str] = Field(default_factory=list)
+    insufficient_data: bool = False
+    insufficient_data_message: Optional[str] = None
+    topic_analytics: List[TopicAnalyticsItem] = Field(default_factory=list)
+    daily_activity_trends: List[DailyActivityItem] = Field(default_factory=list)
+    recent_activities: List[LearningActivityResponse] = Field(default_factory=list)
+    recent_quizzes: List[QuizAttemptResponse] = Field(default_factory=list)
+    recommendations: List[RecommendationItem] = Field(default_factory=list)

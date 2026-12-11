@@ -13,9 +13,11 @@ export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({ activity
     <Card hoverEffect className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4">
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1.5">
-          <Badge variant={activity.subjectId} size="sm">
-            {activity.subjectName}
-          </Badge>
+          {activity.subjectId && activity.subjectName && (
+            <Badge variant={activity.subjectId} size="sm">
+              {activity.subjectName}
+            </Badge>
+          )}
           <span className="flex items-center gap-1 text-[11px] text-text-secondary">
             <Clock className="w-3 h-3" />
             {activity.lastAccessed}
@@ -37,7 +39,7 @@ export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({ activity
       </div>
 
       <div className="shrink-0 w-full sm:w-auto">
-        <Link to={`/simulations/${activity.simulationId}`} className="block">
+        <Link to={activity.navigationPath} className="block">
           <Button
             variant="secondary"
             size="sm"

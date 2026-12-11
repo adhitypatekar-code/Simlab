@@ -113,7 +113,7 @@ export const ProgressOverview: React.FC<ProgressOverviewProps> = ({
             Topic-Wise Learning Breakdown
           </h3>
           <span className="text-xs text-text-secondary">
-            {topics.filter((t) => t.completionPercentage === 100).length} of 6 Mastered
+            {topics.filter((t) => t.completionPercentage === 100).length} of {topics.length} Mastered
           </span>
         </div>
 

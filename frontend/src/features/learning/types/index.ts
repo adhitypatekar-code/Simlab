@@ -155,6 +155,7 @@ export interface QuizHistoryItem {
 
 export type ActivityEventType =
   | 'topic_opened'
+  | 'simulation_opened'
   | 'lesson_completed'
   | 'simulation_completed'
   | 'quiz_started'
@@ -223,6 +224,10 @@ export interface AnalyticsSummary {
   averageSessionDurationSeconds: number;
   strongestTopic?: string | null;
   weakestTopic?: string | null;
+  strongTopics: string[];
+  focusAreas: string[];
+  insufficientData: boolean;
+  insufficientDataMessage?: string | null;
   topicAnalytics: TopicAnalytics[];
   dailyActivityTrends: DailyTrendItem[];
   recentActivities: LearningActivityItem[];

@@ -5,12 +5,31 @@ import { Lightbulb, ArrowRight, AlertTriangle, Sparkles, BookOpen } from 'lucide
 
 interface RecommendationsSectionProps {
   recommendations: LearningRecommendation[];
+  insufficientData?: boolean;
+  insufficientDataMessage?: string | null;
 }
 
 export const RecommendationsSection: React.FC<RecommendationsSectionProps> = ({
   recommendations,
+  insufficientData,
+  insufficientDataMessage,
 }) => {
-  if (recommendations.length === 0) return null;
+  if (recommendations.length === 0) {
+    if (!insufficientData) return null;
+    return (
+      <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+        <div className="flex items-start gap-3">
+          <Lightbulb className="w-5 h-5 text-amber-500 mt-0.5" />
+          <div>
+            <h3 className="font-semibold text-slate-900 text-base">Personalized Learning Recommendations</h3>
+            <p className="text-xs text-slate-500 mt-1">
+              {insufficientDataMessage || 'Not enough learning data yet. Start a topic and complete a few assessments to receive personalized recommendations.'}
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const getPriorityBadge = (priority: string) => {
     switch (priority) {

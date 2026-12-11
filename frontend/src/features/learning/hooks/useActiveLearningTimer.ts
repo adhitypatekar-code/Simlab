@@ -1,8 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { API_BASE_URL } from '@/services/api';
-import { LearningSessionItem } from '../types';
+import { saveLearningSession } from '@/services/api';
 
-const STORAGE_KEY_SESSIONS = 'simulab_learning_sessions';
 const IDLE_TIMEOUT_MS = 60 * 1000; // 60 seconds of inactivity pauses timer
 const FLUSH_INTERVAL_SECONDS = 30; // Flush active session every 30s
 
@@ -10,6 +8,7 @@ export function useActiveLearningTimer(topicId?: string) {
   const [activeSeconds, setActiveSeconds] = useState(0);
   const [isActivelyTracking, setIsActivelyTracking] = useState(true);
   const [isIdle, setIsIdle] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const accumulatedSecondsRef = useRef(0);
   const lastActivityTimeRef = useRef(Date.now());
@@ -17,41 +16,20 @@ export function useActiveLearningTimer(topicId?: string) {
     typeof document !== 'undefined' ? document.visibilityState === 'visible' : true
   );
 
-  // Send completed/accumulated active seconds to backend and local storage
+  // Send completed/accumulated active seconds to the authenticated backend.
   const persistSession = useCallback((secondsToPersist: number) => {
     if (secondsToPersist <= 0) return;
 
     const todayStr = new Date().toISOString().split('T')[0];
-    const newSession: LearningSessionItem = {
-      id: `local-sess-${Date.now()}`,
-      topicId,
-      durationSeconds: secondsToPersist,
-      sessionDate: todayStr,
-      createdAt: new Date().toISOString(),
-    };
-
-    // 1. LocalStorage
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY_SESSIONS);
-      const sessions: LearningSessionItem[] = stored ? JSON.parse(stored) : [];
-      sessions.unshift(newSession);
-      localStorage.setItem(STORAGE_KEY_SESSIONS, JSON.stringify(sessions.slice(0, 100)));
-    } catch {
-      // LocalStorage error fallback
-    }
-
-    // 2. Backend POST
-    fetch(`${API_BASE_URL}/analytics/sessions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    void saveLearningSession({
         topic_id: topicId,
         duration_seconds: secondsToPersist,
         session_date: todayStr,
-      }),
-    }).catch(() => {
-      // Network failure handled gracefully
-    });
+      })
+      .then(() => setError(null))
+      .catch((requestError: unknown) => {
+        setError(requestError instanceof Error ? requestError.message : 'Could not save learning session.');
+      });
   }, [topicId]);
 
   // Flush buffer
@@ -149,6 +127,7 @@ export function useActiveLearningTimer(topicId?: string) {
     activeSeconds,
     isActivelyTracking,
     isIdle,
+    error,
     flushSession,
   };
 }

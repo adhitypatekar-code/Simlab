@@ -1,43 +1,11 @@
-import { StudentStats, RecentModule } from '@/types';
+export function formatLastAccessed(timestamp: string): string {
+  const elapsedMinutes = Math.max(0, Math.floor((Date.now() - new Date(timestamp).getTime()) / 60000));
+  if (elapsedMinutes < 1) return 'Just now';
+  if (elapsedMinutes < 60) return `${elapsedMinutes} min ago`;
 
-export const DEMO_STUDENT_STATS: StudentStats = {
-  subjectsAvailable: 4,
-  simulationsCompleted: 6,
-  totalSimulations: 10,
-  learningProgressPercentage: 60,
-  quizScorePercentage: 88,
-  isDemoData: true,
-};
+  const elapsedHours = Math.floor(elapsedMinutes / 60);
+  if (elapsedHours < 24) return `${elapsedHours} hr ago`;
 
-export const RECENT_MODULES: RecentModule[] = [
-  {
-    id: 'recent-1',
-    simulationId: 'bubble-sort',
-    title: 'Bubble Sort Algorithm',
-    subjectId: 'dsa',
-    subjectName: 'Data Structures & Algorithms',
-    lastAccessed: '2 hours ago',
-    progress: 100,
-    status: 'Completed',
-  },
-  {
-    id: 'recent-2',
-    simulationId: 'binary-search',
-    title: 'Binary Search Algorithm',
-    subjectId: 'dsa',
-    subjectName: 'Data Structures & Algorithms',
-    lastAccessed: 'Yesterday',
-    progress: 75,
-    status: 'In Progress',
-  },
-  {
-    id: 'recent-3',
-    simulationId: 'fcfs-scheduling',
-    title: 'FCFS CPU Scheduling',
-    subjectId: 'os',
-    subjectName: 'Operating Systems',
-    lastAccessed: '3 days ago',
-    progress: 40,
-    status: 'In Progress',
-  },
-];
+  const elapsedDays = Math.floor(elapsedHours / 24);
+  return elapsedDays === 1 ? 'Yesterday' : `${elapsedDays} days ago`;
+}

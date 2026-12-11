@@ -160,7 +160,11 @@ export const AnalyticsDashboardPage: React.FC = () => {
       {activeTab === 'overview' && (
         <div className="space-y-6">
           <AnalyticsCards summary={summary} />
-          <RecommendationsSection recommendations={summary.recommendations} />
+          <RecommendationsSection
+            recommendations={summary.recommendations}
+            insufficientData={summary.insufficientData}
+            insufficientDataMessage={summary.insufficientDataMessage}
+          />
           <VisualAnalyticsCharts summary={summary} />
         </div>
       )}
