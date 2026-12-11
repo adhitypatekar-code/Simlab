@@ -23,7 +23,7 @@ services:
           name: simulab-db
           property: connectionString
       - key: CORS_ORIGINS
-        value: http://localhost:5173,http://127.0.0.1:5173
+        value: http://localhost:5173,http://127.0.0.1:5173,https://simlab-mini-project.onrender.com,https://simlab-80gt.onrender.com,https://simlab-mini-project-q6x1.onrender.com
       - key: FRONTEND_ORIGIN
         fromService:
           name: Simlab-Mini-project
