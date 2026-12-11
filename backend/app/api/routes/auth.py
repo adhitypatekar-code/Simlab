@@ -22,7 +22,7 @@ def register(payload: RegistrationPayload, db: Session = Depends(get_db)):
     full_name = payload.full_name.strip()
     if len(full_name) < 2:
         raise HTTPException(status_code=422, detail="Full name must contain at least 2 characters.")
-    user = User(email=email, hashed_password=hash_password(payload.password), full_name=full_name, college=payload.college.strip() if payload.college else None, course=payload.course.strip() if payload.course else None, year_of_study=payload.year_of_study.strip() if payload.year_of_study else None)
+    user = User(email=email, hashed_password=hash_password(payload.password), full_name=full_name, college=payload.college.strip() if payload.college else None, course=payload.course.strip() if payload.course else None, year_of_study=payload.year_of_study.strip() if payload.year_of_study else None, role="student")
     db.add(user)
     try:
         db.commit()

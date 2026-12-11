@@ -9,6 +9,7 @@ from app.db.session import get_db
 from app.models.analytics import LearningActivity, LearningSession, QuizAttempt
 from app.models.progress import TopicProgress
 from app.models.user import User
+from app.services.learning import calculate_topic_completion
 from app.schemas.dashboard import (
     ContinueLearningItem,
     DashboardSummaryResponse,
@@ -29,13 +30,32 @@ def get_dashboard_summary(
         .all()
     )
     progress_by_topic = {topic.topic_id: topic for topic in topic_rows}
+    best_scores_by_topic = dict(
+        db.query(QuizAttempt.topic_id, func.max(QuizAttempt.score))
+        .filter(QuizAttempt.user_id == current_user.id)
+        .group_by(QuizAttempt.topic_id)
+        .all()
+    )
+    completion_by_topic: dict[str, int] = {}
+    for item in CORE_TOPICS:
+        progress = progress_by_topic.get(item["topic_id"])
+        stored_best_score = (
+            (progress.best_quiz_score or 0.0) if progress else 0.0
+        )
+        best_score = max(
+            best_scores_by_topic.get(item["topic_id"], 0.0) or 0.0,
+            stored_best_score,
+        )
+        completion_by_topic[item["topic_id"]] = calculate_topic_completion(
+            is_opened=progress.is_opened if progress else False,
+            lesson_completed=progress.lesson_completed if progress else False,
+            best_quiz_score=best_score,
+        )
     topic_count = len(CORE_TOPICS)
     overall_progress_percentage = (
         round(
             sum(
-                progress_by_topic.get(item["topic_id"]).completion_percentage
-                if progress_by_topic.get(item["topic_id"])
-                else 0
+                completion_by_topic[item["topic_id"]]
                 for item in CORE_TOPICS
             )
             / topic_count
@@ -74,10 +94,24 @@ def get_dashboard_summary(
         .distinct()
         .all()
     )
-    completed_simulations = len({
+    completed_simulation_ids = {
         simulation_by_identifier[resource_id].get("id")
         for (resource_id,) in completed_resource_ids
-    })
+    }
+    completed_state_rows = (
+        db.query(TopicProgress.topic_id)
+        .filter(
+            TopicProgress.user_id == current_user.id,
+            TopicProgress.simulation_completed.is_(True),
+            TopicProgress.topic_id.in_(simulation_by_identifier),
+        )
+        .all()
+    )
+    completed_simulation_ids.update(
+        simulation_by_identifier[topic_id].get("id")
+        for (topic_id,) in completed_state_rows
+    )
+    completed_simulations = len(completed_simulation_ids)
 
     total_learning_time = (
         db.query(func.coalesce(func.sum(LearningSession.duration_seconds), 0))
@@ -112,6 +146,10 @@ def get_dashboard_summary(
     ]
 
     subject_by_id = {item["id"]: item for item in SUBJECTS}
+    topic_by_identifier = {
+        item["topic_id"]: item
+        for item in CORE_TOPICS
+    }
     access_rows = (
         db.query(LearningActivity)
         .filter(
@@ -156,6 +194,8 @@ def get_dashboard_summary(
         if simulation is None:
             continue
         canonical_id = simulation["id"]
+        if canonical_id in completed_simulation_ids:
+            continue
         current_step = topic.simulation_current_step or 0
         total_steps = topic.simulation_total_steps or 0
         if topic.simulation_completed:
@@ -166,7 +206,10 @@ def get_dashboard_summary(
                 round((current_step + 1) * 100 / total_steps),
             )
         else:
-            progress_percentage = topic.completion_percentage or 0
+            progress_percentage = completion_by_topic.get(
+                topic.topic_id,
+                topic.completion_percentage or 0,
+            )
         subject_id = simulation["subjectId"]
         subject = subject_by_id.get(subject_id, {})
         add_continue_learning(
@@ -200,8 +243,13 @@ def get_dashboard_summary(
         if simulation is None:
             continue
         canonical_id = simulation["id"]
-        topic_progress = progress_by_topic.get(canonical_id)
-        if topic_progress and topic_progress.simulation_completed:
+        topic_progress = (
+            progress_by_topic.get(canonical_id)
+            or progress_by_topic.get(session.topic_id)
+        )
+        if canonical_id in completed_simulation_ids or (
+            topic_progress and topic_progress.simulation_completed
+        ):
             continue
         subject_id = simulation["subjectId"]
         subject = subject_by_id.get(subject_id, {})
@@ -210,7 +258,10 @@ def get_dashboard_summary(
         progress_percentage = (
             min(99, round((current_step + 1) * 100 / total_steps))
             if total_steps
-            else topic_progress.completion_percentage if topic_progress else 0
+            else completion_by_topic.get(
+                topic_progress.topic_id,
+                topic_progress.completion_percentage or 0,
+            ) if topic_progress else 0
         )
         add_continue_learning(
             ContinueLearningItem(
@@ -229,27 +280,57 @@ def get_dashboard_summary(
         )
     for activity in access_rows:
         resource_id = activity.topic_id
-        simulation = simulation_by_identifier.get(resource_id)
-        if simulation:
+        if activity.event_type == "simulation_opened":
+            simulation = simulation_by_identifier.get(resource_id)
+            if simulation is None:
+                continue
             canonical_id = simulation["id"]
-            topic_progress = progress_by_topic.get(canonical_id)
-            if topic_progress and topic_progress.simulation_completed:
+            topic_progress = (
+                progress_by_topic.get(canonical_id)
+                or progress_by_topic.get(resource_id)
+            )
+            if canonical_id in completed_simulation_ids or (
+                topic_progress and topic_progress.simulation_completed
+            ):
                 continue
             subject_id = simulation["subjectId"]
             title = simulation["title"]
             navigation_path = f"/simulations/{simulation['slug']}"
             resource_type = "simulation"
         else:
-            canonical_id = resource_id
+            topic = topic_by_identifier.get(resource_id)
+            if topic is None:
+                continue
+            canonical_id = topic["topic_id"]
             topic_progress = progress_by_topic.get(canonical_id)
-            if topic_progress and topic_progress.completion_percentage >= 100:
+            if completion_by_topic.get(canonical_id, 0) >= 100:
                 continue
             subject_id = ""
-            title = activity.title
+            title = topic["title"]
             navigation_path = f"/learn/{canonical_id}"
             resource_type = "topic"
         subject = subject_by_id.get(subject_id, {})
-        topic_progress = progress_by_topic.get(canonical_id)
+        current_step = (
+            topic_progress.simulation_current_step or 0
+            if resource_type == "simulation" and topic_progress
+            else 0
+        )
+        total_steps = (
+            topic_progress.simulation_total_steps or 0
+            if resource_type == "simulation" and topic_progress
+            else 0
+        )
+        if resource_type == "simulation" and total_steps:
+            progress_percentage = min(
+                99,
+                round((current_step + 1) * 100 / total_steps),
+            )
+        else:
+            progress_percentage = (
+                completion_by_topic.get(canonical_id, 0)
+                if resource_type == "topic"
+                else 0
+            )
         add_continue_learning(
             ContinueLearningItem(
                 resource_id=canonical_id,
@@ -257,11 +338,11 @@ def get_dashboard_summary(
                 subject_id=subject_id,
                 subject_name=subject.get("name", ""),
                 last_accessed=activity.timestamp,
-                progress_percentage=(
-                    topic_progress.completion_percentage if topic_progress else 0
-                ),
+                progress_percentage=progress_percentage,
                 navigation_path=navigation_path,
                 resource_type=resource_type,
+                current_step=current_step,
+                total_steps=total_steps,
             )
         )
     continue_learning = sorted(

@@ -17,7 +17,13 @@ interface QuizSystemProps {
   topicId: string;
   topicTitle: string;
   questions: QuizQuestion[];
-  onQuizCompleted: (scorePercentage: number, totalQuestions: number, correctAnswers: number, difficulty: string) => void;
+  onQuizCompleted: (
+    scorePercentage: number,
+    totalQuestions: number,
+    correctAnswers: number,
+    difficulty: string,
+    submissionId: string,
+  ) => Promise<void>;
 }
 
 export const QuizSystem: React.FC<QuizSystemProps> = ({
@@ -30,6 +36,9 @@ export const QuizSystem: React.FC<QuizSystemProps> = ({
   const [quizState, setQuizState] = useState<'select-difficulty' | 'active' | 'result'>('select-difficulty');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('all');
   const [filteredQuestions, setFilteredQuestions] = useState<QuizQuestion[]>(questions);
+  const [submissionId, setSubmissionId] = useState(() => crypto.randomUUID());
+  const [isSavingResult, setIsSavingResult] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Active quiz state
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -47,6 +56,8 @@ export const QuizSystem: React.FC<QuizSystemProps> = ({
   // Start quiz with selected difficulty
   const handleStartQuiz = (difficulty: string) => {
     setSelectedDifficulty(difficulty);
+    setSubmissionId(crypto.randomUUID());
+    setSaveError(null);
     let subset = questions;
     if (difficulty !== 'all') {
       subset = questions.filter((q) => q.difficulty === difficulty);
@@ -81,7 +92,7 @@ export const QuizSystem: React.FC<QuizSystemProps> = ({
   };
 
   // Move to next question or complete
-  const handleNextQuestion = () => {
+  const handleNextQuestion = async () => {
     if (currentIndex < filteredQuestions.length - 1) {
       setCurrentIndex((prev) => prev + 1);
       setSelectedOption(null);
@@ -90,8 +101,26 @@ export const QuizSystem: React.FC<QuizSystemProps> = ({
       // Calculate score
       const correctCount = answersRecord.filter((a) => a.isCorrect).length;
       const finalScorePct = Math.round((correctCount / filteredQuestions.length) * 100);
-      onQuizCompleted(finalScorePct, filteredQuestions.length, correctCount, selectedDifficulty);
-      setQuizState('result');
+      setIsSavingResult(true);
+      setSaveError(null);
+      try {
+        await onQuizCompleted(
+          finalScorePct,
+          filteredQuestions.length,
+          correctCount,
+          selectedDifficulty,
+          submissionId,
+        );
+        setQuizState('result');
+      } catch (requestError: unknown) {
+        setSaveError(
+          requestError instanceof Error
+            ? requestError.message
+            : 'Could not save quiz results. Please try again.',
+        );
+      } finally {
+        setIsSavingResult(false);
+      }
     }
   };
 
@@ -425,6 +454,11 @@ export const QuizSystem: React.FC<QuizSystemProps> = ({
       )}
 
       {/* Footer Navigation */}
+      {saveError && (
+        <p className="text-sm text-red-700" role="alert">
+          {saveError}
+        </p>
+      )}
       <div className="flex items-center justify-between pt-2 border-t border-border-default">
         <span className="text-xs text-text-secondary font-mono">
           Progress: {Math.round(((currentIndex + (isAnswerSubmitted ? 1 : 0)) / filteredQuestions.length) * 100)}%
@@ -443,10 +477,15 @@ export const QuizSystem: React.FC<QuizSystemProps> = ({
           <Button
             variant="primary"
             size="sm"
+            disabled={isSavingResult}
             onClick={handleNextQuestion}
             rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
           >
-            {currentIndex < filteredQuestions.length - 1 ? 'Next Question' : 'View Results'}
+            {isSavingResult
+              ? 'Saving...'
+              : currentIndex < filteredQuestions.length - 1
+                ? 'Next Question'
+                : 'View Results'}
           </Button>
         )}
       </div>

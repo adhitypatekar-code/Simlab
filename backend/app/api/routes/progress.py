@@ -18,7 +18,11 @@ from app.schemas.progress import (
     SimulationProgressResponse,
     SimulationProgressUpdate,
 )
-from app.services.learning import get_or_create_topic_progress, record_quiz_submission
+from app.services.learning import (
+    calculate_topic_completion,
+    get_or_create_topic_progress,
+    record_quiz_submission,
+)
 
 router = APIRouter(prefix="/progress", tags=["Learning Progress"])
 
@@ -54,8 +58,8 @@ def get_progress(
             if attempt.topic_id == item["topic_id"]
         ]
         best_score = max(
-            (attempt.score for attempt in topic_quizzes),
-            default=0.0,
+            max((attempt.score for attempt in topic_quizzes), default=0.0),
+            progress.best_quiz_score or 0.0 if progress else 0.0,
         )
         last_score = (
             topic_quizzes[0].score
@@ -68,13 +72,10 @@ def get_progress(
         else:
             is_opened = False
             lesson_completed = False
-        lesson_contribution = 50 if lesson_completed else (20 if is_opened else 0)
-        quiz_contribution = (
-            50 if best_score >= 70 else int(best_score * 0.5)
-        )
-        completion_percentage = min(
-            100,
-            lesson_contribution + quiz_contribution,
+        completion_percentage = calculate_topic_completion(
+            is_opened=is_opened,
+            lesson_completed=lesson_completed,
+            best_quiz_score=best_score,
         )
         topic_responses.append(
             TopicProgressResponse(
@@ -93,11 +94,10 @@ def get_progress(
     opened_count = sum(1 for topic in topic_responses if topic.is_opened)
     lesson_count = sum(1 for topic in topic_responses if topic.lesson_completed)
     quiz_count = sum(topic.quizzes_attempted for topic in topic_responses)
-    scored_topics = [
-        topic.best_quiz_score for topic in topic_responses if topic.quizzes_attempted
-    ]
     average_score = (
-        round(sum(scored_topics) / len(scored_topics), 1) if scored_topics else 0.0
+        round(sum(attempt.score for attempt in quiz_attempts) / len(quiz_attempts), 1)
+        if quiz_attempts
+        else 0.0
     )
     overall_percentage = (
         round(
@@ -127,8 +127,11 @@ def open_topic(
 ):
     topic = get_or_create_topic_progress(db, current_user, topic_id)
     topic.is_opened = True
-    if topic.completion_percentage == 0:
-        topic.completion_percentage = 20
+    topic.completion_percentage = calculate_topic_completion(
+        is_opened=topic.is_opened,
+        lesson_completed=topic.lesson_completed,
+        best_quiz_score=topic.best_quiz_score or 0.0,
+    )
     db.commit()
     db.refresh(topic)
     return TopicProgressResponse.model_validate(topic)
@@ -146,10 +149,11 @@ def complete_lesson(
     if req.title:
         topic.title = req.title
 
-    quiz_contribution = (
-        50 if topic.best_quiz_score >= 70 else int(topic.best_quiz_score * 0.5)
+    topic.completion_percentage = calculate_topic_completion(
+        is_opened=topic.is_opened,
+        lesson_completed=topic.lesson_completed,
+        best_quiz_score=topic.best_quiz_score or 0.0,
     )
-    topic.completion_percentage = min(100, 50 + quiz_contribution)
     db.commit()
     db.refresh(topic)
     return TopicProgressResponse.model_validate(topic)
@@ -232,6 +236,11 @@ def save_simulation_progress(
 ):
     topic = get_or_create_topic_progress(db, current_user, simulation_id)
     topic.is_opened = True
+    topic.completion_percentage = calculate_topic_completion(
+        is_opened=topic.is_opened,
+        lesson_completed=topic.lesson_completed,
+        best_quiz_score=topic.best_quiz_score or 0.0,
+    )
     topic.simulation_completed = payload.completed
     topic.simulation_current_step = payload.current_step
     topic.simulation_total_steps = payload.total_steps

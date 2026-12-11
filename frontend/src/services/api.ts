@@ -46,7 +46,9 @@ export function extractBackendRootUrl(apiUrl: string): string {
 const rawEnvUrl =
   (typeof import.meta !== 'undefined' && import.meta.env
     ? import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL
-    : undefined) || 'http://localhost:8000/api/v1';
+    : undefined) || (typeof window !== 'undefined'
+    ? `http://${window.location.hostname}:8000/api/v1`
+    : 'http://localhost:8000/api/v1');
 
 export const API_BASE_URL = normalizeApiUrl(rawEnvUrl);
 export const BACKEND_ROOT_URL = extractBackendRootUrl(API_BASE_URL);

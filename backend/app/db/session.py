@@ -45,13 +45,14 @@ engine = create_engine(database_url, **engine_kwargs)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
-def _ensure_user_profile_columns() -> None:
-    """Add profile columns to existing databases without recreating or deleting records."""
+def _ensure_user_columns() -> None:
+    """Add columns introduced after initial setup without deleting existing records."""
     inspector = inspect(engine)
     if "users" not in inspector.get_table_names():
         return
     existing = {column["name"] for column in inspector.get_columns("users")}
     additions = [
+        ("role", "VARCHAR(16) NOT NULL DEFAULT 'student'"),
         ("full_name", "VARCHAR(200)"),
         ("college", "VARCHAR(200)"),
         ("course", "VARCHAR(200)"),
@@ -61,6 +62,33 @@ def _ensure_user_profile_columns() -> None:
         for column_name, column_type in additions:
             if column_name not in existing:
                 connection.execute(text(f'ALTER TABLE users ADD COLUMN "{column_name}" {column_type}'))
+
+
+def _ensure_topic_progress_is_user_scoped(target_engine=None) -> None:
+    """Replace the legacy global topic_id uniqueness rule with a normal lookup index."""
+    target_engine = target_engine or engine
+    inspector = inspect(target_engine)
+    if "topic_progress" not in inspector.get_table_names():
+        return
+
+    topic_index = next(
+        (
+            index
+            for index in inspector.get_indexes("topic_progress")
+            if index["column_names"] == ["topic_id"]
+            and index.get("unique")
+        ),
+        None,
+    )
+    if topic_index is None:
+        return
+
+    index_name = topic_index["name"].replace('"', '""')
+    with target_engine.begin() as connection:
+        connection.execute(text(f'DROP INDEX "{index_name}"'))
+        connection.execute(
+            text('CREATE INDEX "ix_topic_progress_topic_id" ON topic_progress (topic_id)')
+        )
 
 
 def get_db() -> Generator[Session, None, None]:
@@ -85,7 +113,8 @@ def init_db() -> None:
     """
     try:
         Base.metadata.create_all(bind=engine)
-        _ensure_user_profile_columns()
+        _ensure_user_columns()
+        _ensure_topic_progress_is_user_scoped()
         logger.info("Database initialized successfully.")
     except Exception as exc:
         logger.warning("Database initialization skipped or encountered error: %s", exc)

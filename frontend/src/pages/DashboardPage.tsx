@@ -72,13 +72,13 @@ export const DashboardPage: React.FC = () => {
           </p>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Link to={recentModules[0]?.navigationPath ?? '/simulations'}>
+            <Link to={recentModules[0]?.navigationPath ?? '/learn'}>
               <Button
                 variant="primary"
                 size="md"
                 leftIcon={<Play className="w-4 h-4 fill-current" />}
               >
-                {recentModules[0] ? `Continue Learning: ${recentModules[0].title}` : 'Explore Simulations'}
+                {recentModules[0] ? `Continue Learning: ${recentModules[0].title}` : 'Start Learning'}
               </Button>
             </Link>
             <Link to="/analytics">
@@ -137,9 +137,14 @@ export const DashboardPage: React.FC = () => {
           ))}
           </div>
         ) : !isLoading && !error ? (
-          <p className="rounded-xl border border-border-default bg-white p-5 text-sm text-text-secondary">
-            Your recently opened topics and simulations will appear here.
-          </p>
+          <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-border-default bg-white p-5 sm:flex-row sm:items-center">
+            <p className="text-sm text-text-secondary">
+              Start a lesson or simulation and your unfinished learning will appear here.
+            </p>
+            <Link to="/learn">
+              <Button variant="primary" size="sm">Start Learning</Button>
+            </Link>
+          </div>
         ) : null}
       </section>
 

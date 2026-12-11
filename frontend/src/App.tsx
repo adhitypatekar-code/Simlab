@@ -7,6 +7,16 @@ import { RequireAuth } from '@/components/common/RequireAuth';
 import { BookmarksProvider } from '@/features/bookmarks/BookmarksContext';
 import { MotionPreferenceProvider } from '@/features/settings/MotionPreferenceContext';
 import {
+  AdminAnalyticsPage,
+  AdminContentPage,
+  AdminLayout,
+  AdminLoginPage,
+  AdminOverviewPage,
+  AdminStudentDetailPage,
+  AdminStudentsPage,
+  RequireAdmin,
+} from '@/features/admin/AdminPages';
+import {
   HomePage,
   DashboardPage,
   SubjectsPage,
@@ -34,6 +44,17 @@ export const App: React.FC = () => {
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<AuthPage />} />
           <Route path="/register" element={<AuthPage />} />
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+
+          <Route element={<RequireAdmin />}>
+            <Route element={<AdminLayout />}>
+              <Route path="/admin/dashboard" element={<AdminOverviewPage />} />
+              <Route path="/admin/users" element={<AdminStudentsPage />} />
+              <Route path="/admin/users/:userId" element={<AdminStudentDetailPage />} />
+              <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
+              <Route path="/admin/content" element={<AdminContentPage />} />
+            </Route>
+          </Route>
 
           {/* Platform Application Pages (wrapped in global AppLayout with Sidebar & TopNav) */}
           <Route element={<RequireAuth><BookmarksProvider><AppLayout /></BookmarksProvider></RequireAuth>}>

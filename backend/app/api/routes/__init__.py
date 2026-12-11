@@ -5,6 +5,7 @@ from app.api.routes.auth import router as auth_router
 from app.api.routes.bookmarks import router as bookmarks_router
 from app.api.routes.settings import router as settings_router
 from app.api.routes.dashboard import router as dashboard_router
+from app.api.routes.admin import router as admin_router
 
 __all__ = [
     "health_router",
@@ -14,4 +15,5 @@ __all__ = [
     "bookmarks_router",
     "settings_router",
     "dashboard_router",
+    "admin_router",
 ]

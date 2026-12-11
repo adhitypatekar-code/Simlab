@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.schema import CreateTable
 from app.db.base import Base
+from app.core.constants import CORE_TOPICS
 from app.models.progress import TopicProgress, utc_now
 from app.models.analytics import QuizAttempt, LearningActivity, LearningSession
 from app.core.config import settings
@@ -73,9 +74,9 @@ def test_migration_snapshot_integrity():
         "vtable-dispatch",
         "tcp-handshake-sim",
     }
-    topic_ids = {row["topic_id"] for row in data["topic_progress"]}
-    assert expected_new_topic_ids.issubset(topic_ids), (
-        f"Missing new learning topics: {expected_new_topic_ids - topic_ids}"
+    catalog_topic_ids = {topic["topic_id"] for topic in CORE_TOPICS}
+    assert expected_new_topic_ids.issubset(catalog_topic_ids), (
+        f"Missing new learning topics: {expected_new_topic_ids - catalog_topic_ids}"
     )
 
     backup_path = save_backup_file(data)

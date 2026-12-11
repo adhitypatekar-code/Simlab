@@ -16,6 +16,19 @@ def _topic_catalogue_item(topic_id: str) -> dict:
     return item
 
 
+def calculate_topic_completion(
+    *,
+    is_opened: bool,
+    lesson_completed: bool,
+    best_quiz_score: float,
+) -> int:
+    lesson_contribution = 50 if lesson_completed else (20 if is_opened else 0)
+    quiz_contribution = (
+        50 if best_quiz_score >= 70 else int(best_quiz_score * 0.5)
+    )
+    return min(100, lesson_contribution + quiz_contribution)
+
+
 def get_or_create_topic_progress(
     db: Session,
     user: User,
@@ -99,13 +112,10 @@ def record_quiz_submission(
     topic.quizzes_attempted = (topic.quizzes_attempted or 0) + 1
     topic.last_quiz_score = payload.score
     topic.best_quiz_score = max(topic.best_quiz_score or 0.0, payload.score)
-    lesson_contribution = 50 if topic.lesson_completed else 20
-    quiz_contribution = (
-        50 if topic.best_quiz_score >= 70 else int(topic.best_quiz_score * 0.5)
-    )
-    topic.completion_percentage = min(
-        100,
-        lesson_contribution + quiz_contribution,
+    topic.completion_percentage = calculate_topic_completion(
+        is_opened=topic.is_opened,
+        lesson_completed=topic.lesson_completed,
+        best_quiz_score=topic.best_quiz_score,
     )
 
     attempt = QuizAttempt(

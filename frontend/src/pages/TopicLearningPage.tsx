@@ -40,6 +40,7 @@ export const TopicLearningPage: React.FC = () => {
   const {
     recordQuizAttempt,
     logActivity,
+    refreshLearningHistory,
     error: analyticsError,
   } = useLearningAnalytics();
 
@@ -54,8 +55,9 @@ export const TopicLearningPage: React.FC = () => {
         `Opened ${content.title}`,
         'Navigated to lesson and theory material.'
       );
+      void refreshProgress();
     }
-  }, [topicId, content, markTopicOpened, logActivity]);
+  }, [topicId, content, markTopicOpened, logActivity, refreshProgress]);
 
   if (!content || !topicId) {
     return <Navigate to="/learn" replace />;
@@ -70,14 +72,18 @@ export const TopicLearningPage: React.FC = () => {
   const prevSlug = currentIdx > 0 ? allSlugs[currentIdx - 1] : null;
   const nextSlug = currentIdx < allSlugs.length - 1 ? allSlugs[currentIdx + 1] : null;
 
-  const handleMarkComplete = () => {
-    markLessonCompleted(topicId, content.title);
-    logActivity(
-      'lesson_completed',
-      topicId,
-      `Completed ${content.title} Lesson`,
-      'Read through working principles, pseudocode, and dry-run steps.'
-    );
+  const handleMarkComplete = async () => {
+    await Promise.all([
+      markLessonCompleted(topicId, content.title),
+      logActivity(
+        'lesson_completed',
+        topicId,
+        `Completed ${content.title} Lesson`,
+        'Read through working principles, pseudocode, and dry-run steps.'
+      ),
+    ]);
+    await refreshProgress();
+    await refreshLearningHistory();
   };
 
   return (
@@ -235,8 +241,16 @@ export const TopicLearningPage: React.FC = () => {
             topicId={topicId}
             topicTitle={content.title}
             questions={topicQuestions}
-            onQuizCompleted={async (score, total, correct, difficulty) => {
-              await recordQuizAttempt(topicId, content.title, difficulty, score, total, correct);
+            onQuizCompleted={async (score, total, correct, difficulty, submissionId) => {
+              await recordQuizAttempt(
+                topicId,
+                content.title,
+                difficulty,
+                score,
+                total,
+                correct,
+                submissionId,
+              );
               await refreshProgress();
             }}
           />

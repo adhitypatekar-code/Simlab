@@ -39,6 +39,7 @@ function toTopicState(record: TopicProgressRecord): TopicProgressState {
 
 export function useLearningProgress() {
   const [topics, setTopics] = useState<TopicProgressState[]>(INITIAL_TOPICS);
+  const [averageQuizScore, setAverageQuizScore] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const token = window.localStorage.getItem(AUTH_TOKEN_KEY);
 
@@ -50,6 +51,7 @@ export function useLearningProgress() {
         response.topics.map((record) => [record.topic_id, toTopicState(record)]),
       );
       setTopics(INITIAL_TOPICS.map((topic) => remoteById.get(topic.topicId) ?? topic));
+      setAverageQuizScore(response.average_quiz_score);
       setError(null);
     } catch (requestError: unknown) {
       if (isActive()) {
@@ -61,6 +63,7 @@ export function useLearningProgress() {
   useEffect(() => {
     let active = true;
     setTopics(INITIAL_TOPICS);
+    setAverageQuizScore(0);
     setError(null);
 
     refreshProgress(() => active)
@@ -133,13 +136,6 @@ export function useLearningProgress() {
     (total, topic) => total + topic.quizzesAttempted,
     0,
   );
-  const attemptedTopics = topics.filter((topic) => topic.quizzesAttempted > 0);
-  const averageQuizScore = attemptedTopics.length
-    ? Math.round(
-        attemptedTopics.reduce((total, topic) => total + topic.bestQuizScore, 0)
-        / attemptedTopics.length,
-      )
-    : 0;
   const overallCompletionPercentage = totalTopics
     ? Math.round(
         topics.reduce((total, topic) => total + topic.completionPercentage, 0)

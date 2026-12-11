@@ -10,7 +10,11 @@ from app.models.progress import TopicProgress
 from app.models.analytics import QuizAttempt, LearningActivity, LearningSession
 from app.core.constants import CORE_TOPICS
 from app.models.user import User
-from app.services.learning import record_quiz_submission
+from app.services.learning import (
+    calculate_topic_completion,
+    get_or_create_topic_progress,
+    record_quiz_submission,
+)
 from app.schemas.analytics import (
     QuizAttemptCreate,
     QuizAttemptResponse,
@@ -48,23 +52,6 @@ def get_analytics_summary(
     )
     progress_by_topic = {topic.topic_id: topic for topic in topics}
     total_topics = len(CORE_TOPICS)
-    topics_completed = sum(1 for t in topics if t.completion_percentage >= 100)
-    topics_in_progress = sum(1 for t in topics if 0 < t.completion_percentage < 100)
-    topics_not_started = total_topics - topics_completed - topics_in_progress
-
-    overall_completion = (
-        round(
-            sum(
-                progress_by_topic[item["topic_id"]].completion_percentage
-                if item["topic_id"] in progress_by_topic
-                else 0
-                for item in CORE_TOPICS
-            )
-            / total_topics
-        )
-        if total_topics > 0
-        else 0
-    )
 
     # 2. Quiz Attempts
     quiz_attempts = (
@@ -72,6 +59,39 @@ def get_analytics_summary(
         .filter(QuizAttempt.user_id == current_user.id)
         .order_by(desc(QuizAttempt.created_at))
         .all()
+    )
+    best_scores_by_topic: dict[str, float] = {}
+    for attempt in quiz_attempts:
+        best_scores_by_topic[attempt.topic_id] = max(
+            best_scores_by_topic.get(attempt.topic_id, 0.0),
+            attempt.score,
+        )
+    completion_by_topic: dict[str, int] = {}
+    for item in CORE_TOPICS:
+        progress = progress_by_topic.get(item["topic_id"])
+        stored_best_score = (
+            (progress.best_quiz_score or 0.0) if progress else 0.0
+        )
+        best_score = max(
+            best_scores_by_topic.get(item["topic_id"], 0.0),
+            stored_best_score,
+        )
+        completion_by_topic[item["topic_id"]] = calculate_topic_completion(
+            is_opened=progress.is_opened if progress else False,
+            lesson_completed=progress.lesson_completed if progress else False,
+            best_quiz_score=best_score,
+        )
+    topics_completed = sum(
+        1 for percentage in completion_by_topic.values() if percentage >= 100
+    )
+    topics_in_progress = sum(
+        1 for percentage in completion_by_topic.values() if 0 < percentage < 100
+    )
+    topics_not_started = total_topics - topics_completed - topics_in_progress
+    overall_completion = (
+        round(sum(completion_by_topic.values()) / total_topics)
+        if total_topics > 0
+        else 0
     )
     total_quizzes = len(quiz_attempts)
     avg_quiz_score = (
@@ -129,11 +149,17 @@ def get_analytics_summary(
         t_avg_score = (
             round(sum(q.score for q in t_quizzes) / len(t_quizzes), 1) if t_quizzes else 0.0
         )
-        t_best_score = max([q.score for q in t_quizzes], default=0.0)
+        stored_best_score = (
+            (t_prog.best_quiz_score or 0.0) if t_prog else 0.0
+        )
+        t_best_score = max(
+            max((q.score for q in t_quizzes), default=0.0),
+            stored_best_score,
+        )
         t_diff = t_quizzes[0].difficulty if t_quizzes else "medium"
         last_act = t_quizzes[0].created_at if t_quizzes else (t_prog.updated_at if t_prog else None)
 
-        completion = t_prog.completion_percentage if t_prog else 0
+        completion = completion_by_topic[t_id]
         lesson_done = t_prog.lesson_completed if t_prog else False
 
         # Topic composite score for strongest / weakest identification
@@ -403,17 +429,27 @@ def log_learning_activity(
         title=payload.title,
         description=payload.description,
     )
-    if payload.event_type == "simulation_completed" and payload.topic_id:
-        topic = (
-            db.query(TopicProgress)
-            .filter(
-                TopicProgress.user_id == current_user.id,
-                TopicProgress.topic_id == payload.topic_id,
-            )
-            .first()
+    if payload.event_type in {
+        "topic_opened",
+        "simulation_opened",
+        "lesson_completed",
+        "simulation_completed",
+    } and payload.topic_id:
+        topic = get_or_create_topic_progress(
+            db,
+            current_user,
+            payload.topic_id,
         )
-        if topic:
+        topic.is_opened = True
+        if payload.event_type == "lesson_completed":
+            topic.lesson_completed = True
+        elif payload.event_type == "simulation_completed":
             topic.simulation_completed = True
+        topic.completion_percentage = calculate_topic_completion(
+            is_opened=topic.is_opened,
+            lesson_completed=topic.lesson_completed,
+            best_quiz_score=topic.best_quiz_score or 0.0,
+        )
     db.add(activity)
     db.commit()
     db.refresh(activity)
